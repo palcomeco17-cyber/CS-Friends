@@ -13,7 +13,7 @@ $('ni').addEventListener('keydown',e=>{if(e.key=='Enter')saveName()});
 const sendNames=()=>{if(typeof conns!='undefined')conns.forEach(c=>c.open&&c.send({t:'names',m:NM}))};
 const showLobbyNames=()=>{const t=Object.keys(NM).map(k=>NM[k]).join(' · ');['pl','pl2'].forEach(id=>{const L=$(id);if(L)L.textContent=t})};
 // team is chosen in the lobby (host: s3, friends: s12); in-game screen only picks the hero
-let brPts=[],gmode='classic',BR=false,brN=20,brZ=null,brDeadT=0,brPlace=0,brT0=0,brMesh=null,brMesh2=null,brPlaced=false,brHs=0; // Battle Royale state
+let brPts=[],gmode='classic',BR=false,brN=20,brZ=null,brDeadT=0,brPlace=0,brT0=0,brMesh=null,brMesh2=null,brPlaced=false,brHs=0,FFA=false,ffaDT=0,ffaShop=0,spawnProt=0,ffaLbT=0,FFK=50,FFR=75; // Battle Royale state
 let lobbyTeam=0,hostRdy=false,gearKept=false,liveShop=false; // gearKept: stayed alive last round -> keep weapons // hostRdy: host is ready in the buy phase
 function renderLobbyTeam(){['lt','lt2'].forEach(id=>{const el=$(id);el.innerHTML='';
  [['🔵 BLUE · SWAT',0],['🔴 RED · REBELS',1]].forEach(([t,k])=>{const b=document.createElement('button');b.textContent=t;b.className=lobbyTeam==k?'on':'';b.onclick=()=>{lobbyTeam=k;renderLobbyTeam()};el.appendChild(b)})})}
@@ -261,11 +261,11 @@ btns('mr',[1,2,3,4,5].map(n=>[n,'🔴 '+n]),()=>tm[1],k=>{tm[1]=k;updSum()});
 btns('mf',[[1,'🤖 Add bots'],[0,'🚫 No bots']],()=>fill?1:0,k=>{fill=!!k;updSum()});updSum();
 btns('dfs',Object.entries(DF).map(([k,v])=>[k,v.n]),()=>diff,k=>diff=k);
 // ---- game mode + Battle Royale menu ----
-const BRI=MAPS.findIndex(m=>m.br),brClamp=v=>{v=Math.round(+v);return isNaN(v)?brN:Math.max(1,Math.min(50,v))};
-const brUi=()=>{const b=gmode=='br';['brt','brn','brq','bdt','bdf'].forEach(id=>$(id).classList.toggle('h',!b));['mapt','maps'].forEach(id=>$(id).classList.toggle('h',b))};
-btns('gm',[['classic','⚔ Classic (teams)'],['br','🪂 Battle Royale']],()=>gmode,k=>{gmode=k;brUi()});
+const BRI=MAPS.findIndex(m=>m.br),brClamp=v=>{v=Math.round(+v);return isNaN(v)?brN:gmode=='ffa'?Math.max(2,Math.min(20,v)):Math.max(1,Math.min(50,v))};
+const brUi=()=>{const b=gmode=='br'||gmode=='ffa';$('brt').textContent=gmode=='ffa'?'Total players, you + friends + bots (2 - 20)':'How many enemies? (1 - 50)';['brt','brn','brq','bdt','bdf'].forEach(id=>$(id).classList.toggle('h',!b));['mapt','maps'].forEach(id=>$(id).classList.toggle('h',b))};
+btns('gm',[['classic','⚔ Classic (teams)'],['br','🪂 Battle Royale'],['ffa','🔫 Rambol (everyone vs everyone)']],()=>gmode,k=>{gmode=k;brN=brClamp(brN);$('brn').value=brN;brUi()});
 btns('bdf',Object.entries(DF).map(([k,v])=>[k,v.n]),()=>diff,k=>diff=k);
-btns('brq',[10,25,50].map(n=>[n,n+' enemies']),()=>brN,k=>{brN=k;$('brn').value=k});
+btns('brq',[10,25,50].map(n=>[n,n+' enemies']),()=>brN,k=>{brN=brClamp(k);$('brn').value=brN});
 $('brn').value=brN;
 $('brn').addEventListener('input',()=>{const v=parseInt($('brn').value);if(!isNaN(v))brN=brClamp(v)});
 $('brn').addEventListener('change',()=>{brN=brClamp($('brn').value);$('brn').value=brN});
@@ -308,7 +308,7 @@ function los(a,b){const d=new T.Vector3().subVectors(b,a),L=d.length();rc.set(a,
 // ---------- game state ----------
 // team 0 = 🔵 (host), team 1 = 🔴
 let inv={prim:null,armor:false,money:5000},cur=0,buy=false,buyT=0,ph=0,pickTeam=0,pickHero=0,confirmed=false,heroT=0,myHero=0,pv=null,am={},rl=0,flt=0,isHost=true,running=false,peer=null,hostConn=null,conns=[],rp={},rm={},bots=[],me={x:0,z:25,hp:100},myTeam=0,yaw=0,pitch=0,fire=false,fcd=0,flash=0,now=0;
-const dmgMe=d=>{if(me.hp>0){if(cheat&&shield>0){const a=Math.min(shield,d);shield-=a;d-=a}if(d>0)me.hp-=d*(inv.armor===2?.35:inv.armor?.5:1);flash=.5;sfx('hurt')}};
+const dmgMe=d=>{if(me.hp>0&&now>=spawnProt){if(cheat&&shield>0){const a=Math.min(shield,d);shield-=a;d-=a}if(d>0)me.hp-=d*(inv.armor===2?.35:inv.armor?.5:1);flash=.5;sfx('hurt')}};
 // Round 2+: spawn is random inside the team's base (ground or second floor), and a spot is picked that is
 // not visible from the enemy base. zone = [x0,x1,z0,z1,y]. A map can define M.sp = [team0 zones, team1 zones]
 function spawnZones(t){const M=MAPS[map];if(M&&M.sp)return M.sp[t];return[t?[-26,26,-28,-19,0]:[-26,26,19,28,0]]}
@@ -386,7 +386,7 @@ function walkAnim(g,x,z,dt){const P=g.userData.an;if(!P)return;
  P.s+=(sp-P.s)*Math.min(1,dt*6);P.ph+=P.s*dt*2.3;P.a+=(Math.min(.8,P.s*.13)-P.a)*Math.min(1,dt*10);applyWalk(P)}
 // enemy = RED life bar, teammates = green (by health). Armor = blue.
 function plate(g,name,hp,ar,team){const P=g.userData.pl;if(!P)return;
- const en=team!=myTeam?1:0,h=Math.max(0,Math.round(hp)),a=Math.max(0,Math.round(ar||0)),k=name+'|'+h+'|'+a+'|'+en,sy=g.scale.y||1;
+ const en=FFA||team!=myTeam?1:0,h=Math.max(0,Math.round(hp)),a=Math.max(0,Math.round(ar||0)),k=name+'|'+h+'|'+a+'|'+en,sy=g.scale.y||1;
  P.s.position.y=2.2/sy;P.s.scale.set(1.5,.47/sy,1);
  if(P.k===k)return;P.k=k;
  const c=P.cv.getContext('2d');c.clearRect(0,0,256,80);c.textAlign='center';c.textBaseline='middle';
@@ -412,7 +412,7 @@ function updRemotes(){
 }
 const alive=t=>(myTeam==t&&me.hp>0?1:0)+Object.values(rp).filter(p=>p.team==t&&p.hp>0).length+bots.filter(b=>b.team==t&&b.hp>0).length;
 
-function startGame(mi,df,md,w2){BR=false;brZ=null;wm=w2||'all';
+function startGame(mi,df,md,w2){BR=false;FFA=false;brZ=null;wm=w2||'all';
  map=mi;round=1;score=[0,0];rend=false;$('rm').textContent='';updSc();lastHit={};dead={};dmgBy={};ST={};klog=[];kfeed=[];kfS='';scoped=false;$('kf').textContent='';
  tm=md;diff=df;loadMap(mi);clearFx();rec=[];myKiller=null;dth=null;$('kc').classList.add('h');bots=[];rm={};pv=null;me={x:0,z:25,hp:100};yaw=0;pitch=0;myTeam=0;myHero=0;closeLog();
  if(isHost){for(const id in rp){rp[id].hp=100;rp[id].ok=false}}else rp={};
@@ -421,7 +421,7 @@ function startGame(mi,df,md,w2){BR=false;brZ=null;wm=w2||'all';
  ph=1;buy=true;pickTeam=lobbyTeam;pickHero=0;confirmed=false;heroT=25;running=true;openHero();
 }
 function hostStart(){NM.H=myName;sendNames();
- if(gmode=='br'){startBR();conns.forEach(c=>c.send({t:'start',br:1,diff,brN,wm}));return}
+ if(gmode=='br'||gmode=='ffa'){startBR();conns.forEach(c=>c.send({t:'start',br:1,ffa:gmode=='ffa'?1:0,diff,brN,wm}));return}
  startGame(map,diff,tm.slice(),wm);conns.forEach(c=>c.send({t:'start',map,diff,tm,wm}))}
 function openHero(){$('s7').classList.remove('h');$('cf').disabled=false;$('wt2').textContent=isHost?'⏱ 25s':'';renderHero()}
 function showPv(){pv&&bg.remove(pv);pv=soldier(pickTeam,pickHero,{});pv.position.set(0,0,23.2)}
@@ -511,16 +511,16 @@ function leaveRoom(){
  peer=null;
  $('js').textContent='';$('code').textContent='...';$('pc').textContent='0';$('pl').textContent='';
 }
-const roomCap=()=>gmode=='br'?7:tm[0]+tm[1]-1;
+const roomCap=()=>gmode=='ffa'?19:gmode=='br'?7:tm[0]+tm[1]-1;
 function mkRoom(){
  isHost=true;NM={H:myName};showLobbyNames();show('s3');const code=Math.floor(1000+Math.random()*9000);$('code').textContent='...';
- $('md').textContent=gmode=='br'?'🪂 Battle Royale · '+brN+' enemies · '+DF[diff].n+' (you + friends vs bots)':modeStr();$('l_cl').classList.toggle('h',gmode=='br');$('pc').textContent='0 / '+roomCap();
+ $('md').textContent=gmode=='ffa'?'🔫 Rambol · '+brN+' players total (bots fill empty slots) · '+DF[diff].n+' bots · first to '+FFK+' kills = MVP':gmode=='br'?'🪂 Battle Royale · '+brN+' enemies · '+DF[diff].n+' (you + friends vs bots)':modeStr();$('l_cl').classList.toggle('h',gmode=='br'||gmode=='ffa');$('pc').textContent='0 / '+roomCap();
  try{peer=new Peer('csf'+code)}catch(e){$('code').textContent='No internet';return}
  peer.on('open',()=>$('code').textContent=code);
  peer.on('error',e=>$('code').textContent='Error: '+e.type+' (you can still Start vs bots)');
  peer.on('connection',c=>{
   if(running||conns.length>=tm[0]+tm[1]-1){c.on('open',()=>c.close());return}
-  c.on('open',()=>{conns.push(c);rp[c.peer]={x:0,z:25,ry:0,hp:100,team:gmode=='br'?0:1,hero:0,ok:false};c.send({t:'gm',br:gmode=='br'?1:0});$('pc').textContent=conns.length+' / '+roomCap()});
+  c.on('open',()=>{conns.push(c);rp[c.peer]={x:0,z:25,ry:0,hp:100,team:gmode=='br'||gmode=='ffa'?0:1,hero:0,ok:false};c.send({t:'gm',br:gmode=='br'||gmode=='ffa'?1:0});$('pc').textContent=conns.length+' / '+roomCap()});
   c.on('data',d=>{
    if(d.t=='p'&&rp[c.peer])Object.assign(rp[c.peer],{x:d.x,z:d.z,ry:d.ry,hp:d.hp,cr:d.cr,y:d.y||0,ar:d.ar||0});
    else if(d.t=='sstart'&&rp[c.peer])svStart(rp[c.peer].team,c.peer);
@@ -543,8 +543,9 @@ function joinRoom(){
   hostConn.on('data',d=>{
    if(d.t=='names'&&d.m){NM=d.m;showLobbyNames()}
    else if(d.t=='gm')$('g_cl').classList.toggle('h',!!d.br);
-   else if(d.t=='start'){if(d.br){brN=d.brN;diff=d.diff;wm=d.wm||'all';startBR(true)}else startGame(d.map,d.diff,d.tm||[2,2],d.wm)}
+   else if(d.t=='start'){if(d.br){gmode=d.ffa?'ffa':'br';brN=d.brN;diff=d.diff;wm=d.wm||'all';startBR(true)}else startGame(d.map,d.diff,d.tm||[2,2],d.wm)}
    else if(d.t=='brend'){if(d.pl)brPlace=d.pl;brEnd(!!d.win)}
+   else if(d.t=='ffaend')ffaEnd();
    else if(d.t=='shop'){if(d.sp){me.x=d.sp[0];me.z=d.sp[1];brPlaced=true}toShop(d.team)}
    else if(d.t=='dmg')dmgMe(d.d);
    else if(d.t=='end'){if(d.sc)score=d.sc;endGame(d.w)}
@@ -758,8 +759,8 @@ function chk(){
 // Free-for-all on a 300 x 300 map: you vs 1-50 bots (everybody is an enemy). A red wall closes in; last one standing wins.
 const BRZ={r:[150,100,62,34,16,5],wait:[28,24,20,16,12],shr:[26,22,18,14,10],dps:[1.5,3,5,8,12]};
 function startBR(guest){
- BR=true;gmode='br';if(guest){isHost=false;rp={}}else{isHost=true;for(const id in rp){rp[id].hp=100;rp[id].ok=false;rp[id].rdy=false;rp[id].team=0}}
- rm={};brN=brClamp(brN);brPts=[];
+ BR=true;FFA=gmode=='ffa';if(!FFA)gmode='br';if(guest){isHost=false;rp={}}else{isHost=true;for(const id in rp){rp[id].hp=100;rp[id].ok=false;rp[id].rdy=false;rp[id].team=0}}
+ rm={};brN=brClamp(brN);brPts=[];spawnProt=0;ffaShop=0;ffaDT=0;
  map=BRI;round=1;score=[0,0];rend=false;$('rm').textContent='';lastHit={};dead={};dmgBy={};ST={};klog=[];kfeed=[];kfS='';scoped=false;$('kf').textContent='';
  tm=[1,brN];fill=true;loadMap(map);clearFx();rec=[];myKiller=null;dth=null;$('kc').classList.add('h');bots=[];pv=null;me={x:0,z:0,hp:100};yaw=0;pitch=0;myTeam=0;myHero=0;closeLog();
  brZ=null;brDeadT=0;brPlace=0;brMesh=null;brMesh2=null;brPlaced=false;gearKept=false;inv={prim:null,armor:false,money:5000};am={};
@@ -769,8 +770,8 @@ function startBR(guest){
 }
 // random free spot on the map that is at least minD metres away from everybody
 function brSpawn(minD){
- let best=null,bd=-1;
- for(let k=0;k<50;k++){const x=(Math.random()*2-1)*(BRR-12),z=(Math.random()*2-1)*(BRR-12);if(Math.hypot(x,z)>BRR-14||!spawnOK(x,z,0))continue;
+ let best=null,bd=-1;const R=FFA?FFR:BRR;
+ for(let k=0;k<50;k++){const x=(Math.random()*2-1)*(R-12),z=(Math.random()*2-1)*(R-12);if(Math.hypot(x,z)>R-14||!spawnOK(x,z,0))continue;
   let d=1e9;for(const q of brPts)d=Math.min(d,Math.hypot(q[0]-x,q[1]-z));for(const b of bots)d=Math.min(d,Math.hypot(b.x-x,b.z-z));
   if(d>=minD)return[x,z,0];if(d>bd){bd=d;best=[x,z,0]}}
  return best||[0,20,0]}
@@ -778,7 +779,7 @@ function brFinalize(){
  myTeam=0;myHero=pickHero;brPts=[];
  const p=brSpawn(0);me.x=p[0];me.z=p[1];brPlaced=true;brPts.push(p);
  for(const c of conns){const q=brSpawn(25),r=rp[c.peer];brPts.push(q);r.team=0;r.x=q[0];r.z=q[1];r.sp=q}
- for(let k=0;k<brN;k++){const s0=brSpawn(32),t=Math.random()<.5?0:1,hh=Math.floor(Math.random()*HERO[t].length);
+ for(let k=0;k<(FFA?Math.max(0,brN-1-conns.length):brN);k++){const s0=brSpawn(FFA?20:32),t=Math.random()<.5?0:1,hh=Math.floor(Math.random()*HERO[t].length);
   const b=botKit({i:k,team:1,hero:hh,mt:t,m:soldier(t,hh,{i:k}),x:s0[0],z:s0[1],y:0,ry:Math.random()*6.28,hp:100,cd:1+Math.random()});
   b.tg=null;b.lm=null;b.sx=Math.random()<.5?1:-1;b.sT=1+Math.random()*2;b.stk=0;b.sx2=1;b.px=b.x;b.pz=b.z;b.pt2=Math.random()*.5;b.m4=Math.random()<.5;bots.push(b)}
  conns.forEach(c=>c.send({t:'shop',team:0,sp:rp[c.peer].sp}));
@@ -788,7 +789,7 @@ function brFinalize(){
 function brPick(){const Z=brZ,nr=BRZ.r[Z.i+1];if(nr==null){Z.nr=null;return}
  const a=Math.random()*6.283,d=Math.random()*Math.max(0,Z.r-nr)*.85;Z.nx=Z.cx+Math.cos(a)*d;Z.nz=Z.cz+Math.sin(a)*d;Z.nr=nr}
 function brBegin(){
- brT0=now;brZ={i:0,cx:0,cz:0,r:BRZ.r[0],st:'wait',t:BRZ.wait[0],sx:0,sz:0,sr:0,nx:0,nz:0,nr:null};brPick();
+ brT0=now;brZ=FFA?{i:2,cx:0,cz:0,r:FFR,st:'final',t:0,sx:0,sz:0,sr:0,nx:0,nz:0,nr:null}:{i:0,cx:0,cz:0,r:BRZ.r[0],st:'wait',t:BRZ.wait[0],sx:0,sz:0,sr:0,nx:0,nz:0,nr:null};if(!FFA)brPick();spawnProt=now+3;ffaShop=now+8;
  const mk=(c,o)=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,60,64,1,true),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:T.DoubleSide,depthWrite:false,fog:false}));m.position.y=30;bg.add(m);return m};
  brMesh=mk(0xff2a2a,.22);brMesh2=mk(0xffffff,.12);
 }
@@ -805,6 +806,7 @@ function brTick(dt){
  if(me.hp>0&&out(me.x,me.z)){me.hp-=dm;flash=Math.max(flash,.3);if(now-brHs>1){brHs=now;sfx('hurt')}
   if(me.hp<=0&&!lastHit.H&&!dead.H){dead.H=1;emitKill(null,'H','Zone')}}
  for(const b of bots)if(b.hp>0&&out(b.x,b.z)){b.hp-=dm;const key='B'+b.i;if(b.hp<=0&&!lastHit[key]&&!dead[key]){dead[key]=1;emitKill(null,key,'Zone')}}
+ if(FFA){ffaTick(dt);return}
  // win / lose
  const al=bots.filter(b=>b.hp>0).length,alH=(me.hp>0?1:0)+Object.values(rp).filter(p=>p.hp>0).length;
  if(alH==0){if(!brDeadT){brDeadT=now;brPlace=Math.max(1,al+1)}
@@ -816,12 +818,47 @@ function brGuest(dt){const Z=brZ;if(!Z||!running)return;
  if(brMesh2){brMesh2.visible=Z.nr!=null&&Z.st!='final';if(brMesh2.visible){brMesh2.position.set(Z.nx,30,Z.nz);brMesh2.scale.set(Z.nr,1,Z.nr)}}
  if(!buy&&me.hp>0&&Math.hypot(me.x-Z.cx,me.z-Z.cz)>Z.r){me.hp-=BRZ.dps[Math.min(Z.i,BRZ.dps.length-1)]*dt;flash=Math.max(flash,.3);if(now-brHs>1){brHs=now;sfx('hurt')}}}
 function brHud(){
+ if(FFA)return ffaHud();
  const Z=brZ,al=bots.filter(b=>b.hp>0).length+(me.hp>0?1:0)+Object.values(rp).filter(p=>p.hp>0).length;
  if(!Z)return'🪂 Drop zone · 👥 '+al;
  const tx=Z.nr!=null?Z.nx:Z.cx,tz=Z.nr!=null?Z.nz:Z.cz,vx=tx-me.x,vz=tz-me.z,out=Math.hypot(me.x-Z.cx,me.z-Z.cz)>Z.r;
  const fw=-vx*Math.sin(yaw)-vz*Math.cos(yaw),rg=vx*Math.cos(yaw)-vz*Math.sin(yaw),ar=['⬆','↗','➡','↘','⬇','↙','⬅','↖'][((Math.round(Math.atan2(rg,fw)/(Math.PI/4))%8)+8)%8];
  const st=Z.st=='wait'?'⏱ '+Math.ceil(Z.t)+'s':Z.st=='shrink'?'⚠ SHRINKING':'🔴 FINAL';
  return'👥 '+al+' alive'+(out?' · ☠ OUTSIDE ZONE':'')+'\n'+ar+' safe '+Math.round(Math.hypot(vx,vz))+'m · '+st}
+// ---- RAMBOL (free for all): die -> respawn in a safe spot; first to FFK kills is the MVP (top 1) ----
+const ffaRows=()=>sbRows().sort((a,b)=>b.k-a.k||a.d-b.d),ffaName=n=>String(n).replace(/^(🔵|🔴)/,'');
+function ffaHud(){const R=ffaRows(),i=R.findIndex(r=>r.key==selfK())+1;return'🔫 '+sv(selfK()).k+'/'+FFK+' kills · #'+(i||R.length)+' of '+R.length+(me.hp<=0?'\n☠ respawning...':'')}
+function ffaSpawn(skip){ // safest random spot: far from every living enemy and out of their sight
+ const F=[];for(const o of [me,...Object.values(rp),...bots])if(o!==skip&&o.hp>0)F.push(o);
+ let best=null,bd=-1e9;
+ for(let k=0;k<60;k++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*(FFR-14),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!spawnOK(x,z,0))continue;
+  let d=1e9,seen=false;for(const o of F){const dd=Math.hypot(o.x-x,o.z-z);if(dd<d)d=dd;if(!seen&&dd<70&&los(new T.Vector3(x,1.5,z),new T.Vector3(o.x,(o.y||0)+1.5,o.z)))seen=true}
+  const sc=Math.min(d,80)-(seen?1000:0);if(sc>bd){bd=sc;best=[x,z]}}
+ return best||[0,0]}
+function ffaRespawn(){const p=ffaSpawn(me);me.x=p[0];me.z=p[1];me.y=0;me.vy=0;me.sl=null;me.pr=false;me.hp=100;rl=0;fcd=0;scoped=false;
+ for(const k in am)if(WD[k]&&!WD[k].knife)am[k]={m:WD[k].mag,r:WD[k].res};
+ if(cheat)cheatApply();yaw=Math.atan2(p[0],p[1]);pitch=0;spawnProt=now+3;ffaShop=now+7;endDeath();toast('🔫 Respawned · safe for 3s')}
+function ffaTick(dt){ // host only
+ for(const b of bots)if(b.hp<=0){b.rs=(b.rs||0)+dt;if(b.rs>3){b.rs=0;const p=ffaSpawn(b);b.x=p[0];b.z=p[1];b.y=0;b.hp=100;b.tg=null;b.cd=1;b.stk=0;b.px=b.x;b.pz=b.z;b.sl=null}}
+ for(const k in ST)if(ST[k].k>=FFK){conns.forEach(c=>c.open&&c.send({t:'ffaend'}));ffaEnd();return}}
+function ffaEnd(){
+ if(!running)return;running=false;document.exitPointerLock&&document.exitPointerLock();closeP();closeShop();if(editing)endEdit();endDeath();
+ $('hud').classList.add('h');scoped=false;cam.fov=75;cam.updateProjectionMatrix();
+ const R=ffaRows(),w=R[0],mine=R.findIndex(r=>r.key==selfK())+1;
+ $('ov').innerHTML=(mine==1?'🏆 YOU ARE THE MVP!':'🏁 Game over')+'<br><small>You placed #'+mine+' of '+R.length+' · '+sv(selfK()).k+' kills</small>';
+ $('mv4').textContent=w?'🥇 MVP (Top 1): '+ffaName(w.n)+' · '+w.k+' kills':'';
+ const el=$('sb4');el.textContent='';el.className='sb';const c=document.createElement('div');c.className='tm';
+ const hd=document.createElement('div');hd.className='th';hd.textContent='🏅 Top 10';c.appendChild(hd);
+ const add=(a,cls)=>{const r=document.createElement('div');r.className='row '+cls;a.forEach(v=>{const x=document.createElement('span');x.textContent=v;r.appendChild(x)});c.appendChild(r)};
+ add(['Player','K','A','D'],'hd');
+ R.slice(0,10).forEach((r,i)=>add([(i==0?'🥇 ':i==1?'🥈 ':i==2?'🥉 ':'#'+(i+1)+' ')+ffaName(r.n),r.k,r.a,r.d],r.key==selfK()?'me':''));
+ el.appendChild(c);show('s4')}
+const ffb=document.createElement('div');ffb.id='ffb';$('hud').appendChild(ffb);
+function ffaLoop(dt){
+ if(FFA&&running&&ph==0){
+  if(me.hp<=0){ffaDT+=dt;if(ffaDT>3){ffaDT=0;ffaRespawn()}}else ffaDT=0;
+  ffaLbT-=dt;if(ffaLbT<=0){ffaLbT=.5;const me_=selfK();ffb.textContent='🏆 TOP 10 · first to '+FFK+'\n'+ffaRows().slice(0,10).map((r,i)=>(r.key==me_?'▶':' ')+(i+1)+'. '+ffaName(r.n).slice(0,10)+' '+r.k).join('\n');ffb.style.display='block'}}
+ else ffb.style.display='none'}
 function brEnd(win){
  if(!running)return;running=false;document.exitPointerLock&&document.exitPointerLock();closeP();closeShop();if(editing)endEdit();endDeath();
  $('hud').classList.add('h');scoped=false;cam.fov=75;cam.updateProjectionMatrix();
@@ -930,7 +967,7 @@ $('rd').disabled=true;$('wt').textContent='Waiting for others...';if(isHost){hos
 
 
 // ---------- in-game shop: open anytime, but only while inside your own base ----------
-function inBase(){if(BR)return false;const Z=spawnZones(myTeam),m=2.5;return Z.some(z=>me.x>=z[0]-m&&me.x<=z[1]+m&&me.z>=z[2]-m&&me.z<=z[3]+m)}
+function inBase(){if(FFA)return now<ffaShop;if(BR)return false;const Z=spawnZones(myTeam),m=2.5;return Z.some(z=>me.x>=z[0]-m&&me.x<=z[1]+m&&me.z>=z[2]-m&&me.z<=z[3]+m)}
 function loseGearIfDead(){gearKept=me.hp>0;if(!gearKept){inv={prim:wm=='sn'?'scout':null,armor:false,money:wm=='sn'?3000:5000,gl:0,sm:0};am={}}}
 let ntT=0;
 function toast(t){const e=$('nt');e.textContent=t;e.classList.remove('h');clearTimeout(ntT);ntT=setTimeout(()=>e.classList.add('h'),1800)}
@@ -941,11 +978,11 @@ function toggleLiveShop(){
  if(buy&&ph==2&&!liveShop){ // buy phase: open / close the shop again to change weapon
   if(!$('s6').classList.contains('h'))return closeBuyShop();
   $('rm').textContent='';$('rd').disabled=false;$('s6').classList.remove('h');renderShop();releaseTouch();document.exitPointerLock&&document.exitPointerLock();return}
- if(BR&&!liveShop)return toast('🛒 Pick your weapon before the drop');
+ if(BR&&!FFA&&!liveShop)return toast('🛒 Pick your weapon before the drop');
  if(liveShop)return closeShop();
  if(panel||buy||ph!=0||rend)return;
  if(me.hp<=0)return toast('💀 You are dead - you can buy next round');
- if(!inBase())return toast('🛒 Shop works only inside your base');
+ if(!inBase())return toast(FFA?'🛒 Shop opens for a few seconds after you respawn':'🛒 Shop works only inside your base');
  liveShop=true;panel=true;releaseTouch();
  $('wt').textContent='🛒 Base shop · weapons are ready to use right away';$('rd').textContent='✖ Close';$('rd').disabled=false;
  $('s6').classList.remove('h');renderShop();document.exitPointerLock&&document.exitPointerLock()}
@@ -976,7 +1013,7 @@ const dmgAt=(p,x,y,z,D)=>{const d=Math.hypot(x-p.x,y-p.y,z-p.z);return d>=6||!lo
 function blast(p){ // damage from MY grenade only; each client reports hits like normal bullets
  const D=110,w='Grenade',dm=(x,y,z)=>dmgAt(p,x,y,z,D);
  bots.forEach((b,i)=>{if(b.hp<=0||b.team==myTeam)return;const d=dm(b.x,.9+(b.y||0),b.z);if(d>0){if(isHost){b.hp-=d;reg('B'+i,'H',w,d)}else if(hostConn&&hostConn.open)hostConn.send({t:'hit',i,d,w})}});
- for(const id in rp){const q=rp[id];if(q.hp<=0||q.team==myTeam)continue;const d=dm(q.x,(q.cr?.3:.9)+(q.y||0),q.z);if(d>0){if(isHost)hurt(id,d,'H',w);else if(hostConn&&hostConn.open)hostConn.send({t:'phit',id,d,w})}}
+ for(const id in rp){const q=rp[id];if(q.hp<=0||(!FFA&&q.team==myTeam))continue;const d=dm(q.x,(q.cr?.3:.9)+(q.y||0),q.z);if(d>0){if(isHost)hurt(id,d,'H',w);else if(hostConn&&hostConn.open)hostConn.send({t:'phit',id,d,w})}}
  const s=dm(me.x,(lowP()?.3:.9)+(me.y||0),me.z);if(s>0)dmgMe(s*.35)}
 function detonate(type,pt,own){
  if(type=='sm'){addSmoke(pt.x,pt.y,pt.z);fxSend({t:'smk',x:pt.x,y:pt.y,z:pt.z})}
@@ -1047,7 +1084,7 @@ function shoot(){
  if(!W.knife){if(a.m<=0){if(a.r<=0){fcd=.25;sfx('dry')}reload();return}a.m--}
  fcd=W.r;sfx(W.id);fxSend({t:'shot',id:isHost?'h':(peer&&peer.id),w:W.id});if(W.knife){gun.position.z=-.8;gun.rotation.x=-.7}else{gun.position.z=-.4;gun.rotation.x=.08;flt=.05}pitch=Math.min(1.4,pitch+W.kk);
  const ts=bots.filter(b=>b.hp>0&&b.team!=myTeam&&(!BR||(b.x-me.x)*(b.x-me.x)+(b.z-me.z)*(b.z-me.z)<14400)).flatMap(b=>hm(b.m));
- for(const id in rm)if(rp[id]&&rp[id].hp>0&&rp[id].team!=myTeam)ts.push(...hm(rm[id]));
+ for(const id in rm)if(rp[id]&&rp[id].hp>0&&(FFA||rp[id].team!=myTeam))ts.push(...hm(rm[id]));
  const all=W.id=='kriss'?ts:ts.concat(walls),dealt={}; // cheat KRISS shoots through walls
  const sp=W.sn&&!scoped?.08:W.s;
  for(let n=0;n<W.k;n++){
@@ -1230,6 +1267,7 @@ function loop(t){
   acc+=dt;if(acc>.05){acc=0;net();renderKF();if(BR)updSc()}
   if(isHost&&!buy){trackKills();chk();svTick();if(BR&&ph==0)brTick(dt)}
   if(BR&&!isHost&&ph==0)brGuest(dt);
+  ffaLoop(dt);
   if(me.hp>0&&!buy&&ph==0)recSnap(dt);
   if(!deathTick(dt)){cam.position.set(me.x,camH+(me.y||0),me.z);cam.rotation.set(pitch,yaw,0)}
   gun.visible=ph!=1&&!scoped&&!dth;

@@ -54,7 +54,7 @@
  <button onclick="show('s1')">◀ Back</button></div>
 
 <div id="s2" class="m h"><h1>ROOM</h1>
- <button class="go" onclick="gmode=='br'?mkRoom():show('s5')">➕ Create Room</button>
+ <button class="go" onclick="(gmode=='br'||gmode=='ffa')?mkRoom():show('s5')">➕ Create Room</button>
  <div>or join a friend:</div>
  <input id="ci" placeholder="Room code (4 digits)" inputmode="numeric" maxlength="4">
  <button onclick="joinRoom()">Join Room</button>
@@ -78,7 +78,7 @@
  <div id="l_cl"><div>Your team:</div><div class="r" id="lt"></div>
  <div>Enemy difficulty:</div><div class="r" id="dfs"></div></div>
  <button class="go" onclick="hostStart()">▶ START</button>
- <button onclick="leaveRoom();show(gmode=='br'?'s2':'s5')">◀ Back</button></div>
+ <button onclick="leaveRoom();show(gmode=='br'||gmode=='ffa'?'s2':'s5')">◀ Back</button></div>
 
 <div id="s12" class="m h"><h1>LOBBY</h1>
  <div>✅ Joined! Waiting for the host to Start...</div>
