@@ -245,7 +245,7 @@ function showHist(){const h=getHist(),L=$('hl');L.innerHTML=h.length?'':'No hist
   const k=document.createElement('div');k.style.cssText='display:none;font-size:12px;opacity:.85;white-space:pre-wrap;padding:4px 0 0 8px';
   k.textContent=histDetail(x);d.style.cursor='pointer';d.onclick=()=>k.style.display=k.style.display=='none'?'block':'none';d.appendChild(k);L.appendChild(d)});show('s8')}
 const updSc=()=>{if(BR){$('sc').textContent='🪂 Battle Royale · 💀 '+sv(selfK()).k+' kills';return}$('sc').textContent='🔵 '+score[0]+' - '+score[1]+' 🔴 · Round '+round+'/'+MAXR;if(logOpen)refreshLog()};
-const roundMsg=(w,fin)=>{$('rm').textContent=(w==myTeam?'✅ Round won ':'❌ Round lost ')+round+(fin?' (last)':'');updSc()};
+const roundMsg=(w,fin)=>{$('rm').textContent=(w<0?'⏱ Time is up · next round ':w==myTeam?'✅ Round won ':'❌ Round lost ')+round+(fin?' (last)':'');updSc()};
 function newRound(){
  svCancel();round++;rend=false;$('rm').textContent='';fire=false;lastHit={};dead={};dmgBy={};scoped=false;clearFx();rec=[];myKiller=null;endDeath();
  bots.forEach(b=>{const s=spawnPos(b.team);b.x=s[0];b.z=s[1];b.y=s[2]||0;b.hp=100;b.cd=1+Math.random();botKit(b)});
@@ -374,9 +374,13 @@ function soldier(team,hero,ud){
  // floating name + life + armor (real players/bots only, not the hero preview)
  g.userData.hit=hit;g.userData.an={x:0,z:0,init:0,ph:0,a:0,s:0,L,R};
  if(ud&&(ud.i!=null||ud.pid!=null)){const cv=document.createElement('canvas');cv.width=256;cv.height=80;const tx=new T.CanvasTexture(cv),
-  sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));sp.raycast=()=>{};sp.position.y=2.2;sp.scale.set(1.5,.47,1);g.add(sp);g.userData.pl={s:sp,cv,tx,k:''}}
+  sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));sp.raycast=()=>{};sp.position.y=2.2;sp.scale.set(1.5,.47,1);g.add(sp);g.userData.pl={s:sp,cv,tx,k:''};
+  const eg=new T.BoxGeometry(.8,1.95,.5),ef=new T.Mesh(eg,new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.28,depthTest:false,depthWrite:false})),el=new T.LineSegments(new T.EdgesGeometry(eg),new T.LineBasicMaterial({color:0xff4040,depthTest:false}));
+  [ef,el].forEach(o=>{o.position.y=.97;o.renderOrder=999;o.raycast=()=>{};o.visible=false;g.add(o)});g.userData.esp=[ef,el]}
  bg.add(g);return g}
 const hm=g=>g.userData.hit||g.children;
+// cheat ESP: enemies glow red through walls (names/health bars too)
+function espSet(g,en){const E=g.userData.esp,P=g.userData.pl,on=cheat&&en;if(E)E.forEach(o=>o.visible=on);if(P){P.s.material.depthTest=!on;P.s.renderOrder=on?1000:0}}
 // walking: speed is estimated from position changes (smoothed) -> stride phase + amplitude
 function applyWalk(P){const sw=Math.sin(P.ph),cw=Math.cos(P.ph),A=P.a;
  P.L[0].rotation.x=-sw*A;P.R[0].rotation.x=sw*A;P.L[1].rotation.x=Math.max(0,cw)*A*1.3;P.R[1].rotation.x=Math.max(0,-cw)*A*1.3}
@@ -741,7 +745,7 @@ function botBlast(p,b){ // bot grenade: damages enemies of the bot's team
  for(const id in rp){const q=rp[id];if(q.hp>0&&q.team!=b.team){const d=dmgAt(p,q.x,(q.cr?.3:.9)+(q.y||0),q.z,D);if(d>0)hurt(id,d,from,w)}}
  bots.forEach((o,j)=>{if(o.hp>0&&o.team!=b.team){const d=dmgAt(p,o.x,.9+(o.y||0),o.z,D);if(d>0){o.hp-=d;reg('B'+j,from,w,d)}}})}
 function endRound(w){ // w = winning team of this round
- if(rend)return;const fin=round>=MAXR;rend=true;score[w]++;svCancel();
+ if(rend)return;const fin=round>=MAXR;rend=true;if(w>=0)score[w]++;svCancel();
  conns.forEach(c=>c.open&&c.send({t:'rw',w,sc:score,r:round,fin}));roundMsg(w,fin);
  setTimeout(()=>{if(!running)return;
   if(fin){const win=score[0]==score[1]?2:score[0]>score[1]?0:1;conns.forEach(c=>c.open&&c.send({t:'end',w:win,sc:score}));endGame(win)}
@@ -961,7 +965,8 @@ function buyW(id){
  else{const rf=inv.prim?WD[inv.prim].p:0;if(inv.money+rf<w.p)return;inv.money+=rf-w.p;if(inv.prim)delete am[inv.prim];inv.prim=id;cur=1}
  rl=0;setGun();renderShop();
 }
-function endBuy(){buy=false;ph=0;$('s6').classList.add('h');$('rm').textContent='';if(isHost)conns.forEach(c=>c.send({t:'go'}));if(BR&&!brZ)brBegin()}
+let roundT=0;const ROUND_TIME=300; // 5 min per round (classic team modes)
+function endBuy(){buy=false;ph=0;roundT=ROUND_TIME;$('s6').classList.add('h');$('rm').textContent='';if(isHost)conns.forEach(c=>c.send({t:'go'}));if(BR&&!brZ)brBegin()}
 function readyBtn(){if(liveShop){closeShop();return}
 $('rd').disabled=true;$('wt').textContent='Waiting for others...';if(isHost){hostRdy=true;checkGo()}else if(hostConn&&hostConn.open)hostConn.send({t:'rdy'})}
 
@@ -1288,10 +1293,12 @@ function loop(t){
   if(ph==2&&buy&&!BR&&round>1&&$('s6').classList.contains('h'))$('rm').textContent='✅ Weapon ready · starting in '+Math.max(0,Math.ceil(buyT))+'s · tap 🛒 to change';
   if(isHost&&!buy)BR?brBots(dt):ubots(dt);
   bots.forEach(b=>{b.m.position.set(b.x,b.y||0,b.z);b.m.rotation.y=b.ry;b.m.scale.set(1,b.sl?.4:1,b.sl?1.5:1);
+   espSet(b.m,b.hp>0&&(FFA||b.team!=myTeam));
    if(BR){const ex=b.x-me.x,ez=b.z-me.z,nr=ex*ex+ez*ez<16900;b.m.visible=b.hp>0&&nr;if(nr){plate(b.m,'Bot '+(b.i+1),b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt)}}  // far bots are hidden = fewer draw calls
    else{b.m.visible=b.hp>0;plate(b.m,HERO[b.team][b.hero||0].n,b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt)}});
-  if(ph!=1){updRemotes();for(const id in rm)walkAnim(rm[id],rm[id].position.x,rm[id].position.z,dt)}
+  if(ph!=1){updRemotes();for(const id in rm){walkAnim(rm[id],rm[id].position.x,rm[id].position.z,dt);const q=rp[id];espSet(rm[id],!!q&&q.hp>0&&(FFA||q.team!=myTeam))}}
   acc+=dt;if(acc>.05){acc=0;net();renderKF();if(BR)updSc()}
+  {const on=!BR&&!FFA&&ph==0&&!buy&&!rend;if(on){roundT=Math.max(0,roundT-dt);const s=Math.ceil(roundT);$('tm').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('tm').style.color=s<=30?'#f55':'#fff';if(isHost&&roundT<=0)endRound(-1)}$('tm').classList.toggle('h',!(!BR&&!FFA&&ph==0&&!buy))}
   if(isHost&&!buy){trackKills();chk();svTick();if(BR&&ph==0)brTick(dt)}
   if(BR&&!isHost&&ph==0)brGuest(dt);
   ffaLoop(dt);
@@ -1311,7 +1318,7 @@ function loop(t){
 // OFF -> everything is removed. State is NOT saved, so every new session starts with the cheat OFF.
 let cheat=false,shield=0;
 const KSHIELD=200;
-WD.kriss={id:'kriss',n:'KRISS Vector',ads:1,d:28,r:.05,s:.03,mag:500,res:5000,rt:2.2,kk:.006,k:1,hm:3};
+WD.kriss={id:'kriss',n:'KRISS Vector',ads:1,d:50.1,r:.05,s:.03,mag:500,res:5000,rt:2.2,kk:.006,k:1,hm:3};
 GP.kriss={p:[[.07,.12,.38,0,0,-.2,0x1c1c1e],[.04,.02,.34,0,.07,-.2,0x111111],[.05,.06,.22,0,-.01,-.5,0x2a2a2d],[.03,.03,.1,0,0,-.65,0x111111],
  [.045,.2,.06,0,-.14,-.1,0x1a1a1a,.35],[.05,.16,.06,0,-.12,-.02,0x151515,.25],[.05,.07,.25,0,-.02,.2,0x222226],[.04,.04,.06,0,.095,-.2,0x222222]],mz:-.72,rh:-.02,lh:-.4};
 GP.vector=GP.kriss;
