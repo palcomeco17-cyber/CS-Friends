@@ -930,8 +930,8 @@ function brBots(dt){
 const wp=()=>cur==3&&cheat?WD.kriss:cur==2?WD.knife:cur==1&&inv.prim?WD[inv.prim]:WD[myTeam?'glock':'usp'];
 const WA=()=>am[wp().id]||(am[wp().id]={m:wp().mag,r:wp().res});
 function reload(){const W=wp(),a=WA();if(rl>0||a.r<=0||a.m>=W.mag)return;rl=W.rt;scoped=false;sfx('reload')}
-function setCur(c){if(c==3){if(!cheat)return}else if(wm=='kn')c=2;else if(wm=='sn'&&c==0)c=1;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
-const swap=()=>{const o=(wm=='kn'?[2]:wm=='sn'?[1,2]:(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
+function setCur(c){if(c==3){if(!cheat)return}else if(wm=='kn')c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
+const swap=()=>{const o=(wm=='kn'?[2]:(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
 function setGun(){
  const W=wp(),G=GP[W.id];gun.clear();
  G.p.forEach(([w,h,d,x,y,z,c,rx])=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);if(rx)m.rotation.x=rx;gun.add(m)});
@@ -1276,10 +1276,10 @@ function loop(t){
  requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;now=t/1000;
  if(running){
   if(!buy)move(dt);fcd-=dt;gcd-=dt;updFx(dt);camH+=((me.pr?.55:me.sl?.95:1.6)-camH)*Math.min(1,10*dt);
-  $('glc').textContent=inv.gl;$('smc').textContent=inv.sm;$('gl').classList.toggle('z',!inv.gl);$('sm').classList.toggle('z',!inv.sm);$('cr').classList.toggle('on',!!me.pr);$('sd').classList.toggle('on',!!me.sl);$('sd').classList.toggle('z',!me.sl&&(me.slc||0)>0);{const ok=me.hp>0&&inBase();$('sh').classList.toggle('z',!ok);if(liveShop&&!ok)closeShop()}if(fire&&!buy)shoot();gun.position.z+=(-.5-gun.position.z)*10*dt;gun.rotation.x*=Math.max(0,1-12*dt);
+  $('glc').textContent=inv.gl;$('smc').textContent=inv.sm;$('gl').classList.toggle('z',!inv.gl);$('sm').classList.toggle('z',!inv.sm);$('cr').classList.toggle('on',!!me.pr);$('sd').classList.toggle('on',!!me.sl);$('sd').classList.toggle('z',!me.sl&&(me.slc||0)>0);{const ok=me.hp>0&&inBase();$('sh').classList.toggle('z',!ok);if(liveShop&&!ok)closeShop()}{const W0=wp();if((W0.ads||W0.sn)&&AUTOSC&&fire&&!pFire&&me.hp>0&&!buy&&ph!=1&&rl<=0&&WA().m>0&&!scoped){scoped=true;autoSc=true}}if(fire&&!buy)shoot();gun.position.z+=(-.5-gun.position.z)*10*dt;gun.rotation.x*=Math.max(0,1-12*dt);
   if(rl>0){rl-=dt;if(rl<=0){const W=wp(),a=WA(),t=Math.min(W.mag-a.m,a.r);a.m+=t;a.r-=t}}
   if(gun.userData.fl)gun.userData.fl.visible=flt>0;flt-=dt;
-  {const W=wp();if(W.ads&&me.hp>0&&!buy&&ph!=1){if(fire&&!pFire&&rl<=0&&WA().m>0)scoped=true;if(!fire&&pFire)scoped=false} // KRISS Vector: hold fire = x4 scope, release = back to normal
+  {const W=wp();if((W.ads||W.sn)&&AUTOSC&&me.hp>0&&!buy&&ph!=1&&!fire&&pFire&&autoSc)scoped=false;if(!scoped)autoSc=false; // auto-scope: hold fire = x4 scope, release = back to normal (only if the scope was opened by firing)
    pFire=fire;if(scoped&&(!(W.sn||W.ads)||me.hp<=0||buy||ph==1))scoped=false;const tf=scoped?21.7:75+(me.sl?7:0);if(cam.fov!=tf){cam.fov=scoped||Math.abs(cam.fov-tf)<.1?tf:cam.fov+(tf-cam.fov)*Math.min(1,12*dt);cam.updateProjectionMatrix()}
    $('sco').classList.toggle('h',!scoped);$('cx').classList.toggle('h',scoped||!!dth);if(!editing)$('sp').classList.toggle('h',!(touch&&(W.sn||W.ads)))}
   if(ph==1&&isHost){heroT-=dt;$('wt2').textContent=confirmed?'Waiting for others...':'⏱ '+Math.max(0,Math.ceil(heroT))+'s';if(heroT<=0)finalizeTeams()}
@@ -1327,5 +1327,11 @@ function refCheat(){$('chon').className=cheat?'on':'';$('choff').className=cheat
 $('bl').addEventListener('pointerdown',e=>{if(e.target.id=='rc'&&!editing){e.preventDefault();openCheat()}});
 function openCheat(){if(!running||editing||panel)return;closeLog();panel=true;releaseTouch();refCheat();$('s13').classList.remove('h');document.exitPointerLock&&document.exitPointerLock()}
 function closeCheat(){panel=false;$('s13').classList.add('h')}
+
+// ---------- setting: auto-scope when firing (sniper / KRISS). ON = hold fire zooms in, OFF = only the 🔭 button scopes ----------
+let AUTOSC=true,autoSc=false;try{const q=localStorage.getItem('csf_autosc');if(q!==null)AUTOSC=q=='1'}catch(e){}
+function ascUi(){const b=$('basc');b.textContent='🔭 Auto-scope when firing: '+(AUTOSC?'ON':'OFF');b.className=AUTOSC?'on':''}
+function togAutoSc(){AUTOSC=!AUTOSC;try{localStorage.setItem('csf_autosc',AUTOSC?'1':'0')}catch(e){}if(autoSc)scoped=false;autoSc=false;ascUi()}
+ascUi();
 
 loadMap(0);requestAnimationFrame(loop);

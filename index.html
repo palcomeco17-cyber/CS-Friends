@@ -121,6 +121,7 @@
  <div style="font-size:13px">Controls &amp; HUD: place the joystick, buttons, shop button, health, score and kill feed wherever you like.</div>
  <div class="r"><button id="bsfx" onclick="togSnd('sfx')">🔊 Sound: ON</button><button id="bmus" onclick="togSnd('mus')">🎵 Music: ON</button></div>
  <div class="r" style="font-size:13px"><label>🔊 <input id="vsfx" type="range" min="0" max="100" oninput="setVol('vs',this.value)" onchange="sfx('ak')"></label><label>🎵 <input id="vmus" type="range" min="0" max="100" oninput="setVol('vm',this.value)"></label></div>
+ <button id="basc" onclick="togAutoSc()">🔭 Auto-scope when firing: ON</button>
  <button class="go" onclick="startEdit()">✏ Edit Controls</button>
  <button onclick="goLandscape()">🔄 Landscape</button>
  <button onclick="resetLay();closeP()">↺ Reset to default</button>
