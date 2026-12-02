@@ -102,6 +102,7 @@ const WS=[
 {id:'mp5',n:'MP5',p:1200,d:20,r:.075,s:.04,mag:30,res:120,rt:2.1,kk:.008},
 {id:'nova',n:'Nova Shotgun',p:1800,d:14,r:.9,s:.12,k:8,hm:1.5,mag:8,res:32,rt:3,kk:.05},
 {id:'scout',n:'Scout',p:2000,d:75,r:1.1,s:0,mag:10,res:30,rt:2.5,kk:.05,sn:1},
+{id:'vector',n:'KRISS Vector',p:2000,d:22,r:.055,s:.035,mag:40,res:200,rt:2.1,kk:.008},
 {id:'ak',n:'AK-47',t:1,p:2700,d:36,r:.1,s:.02,mag:30,res:90,rt:2.5,kk:.02},
 {id:'m4',n:'M4A1',t:0,p:3100,d:32,r:.09,s:.015,mag:30,res:90,rt:2.3,kk:.014},
 {id:'awp',n:'AWP',p:4750,d:100,r:1.5,s:0,mag:5,res:20,rt:3.5,kk:.07,sn:1},
@@ -307,7 +308,7 @@ function los(a,b){const d=new T.Vector3().subVectors(b,a),L=d.length();rc.set(a,
 // ---------- game state ----------
 // team 0 = 🔵 (host), team 1 = 🔴
 let inv={prim:null,armor:false,money:5000},cur=0,buy=false,buyT=0,ph=0,pickTeam=0,pickHero=0,confirmed=false,heroT=0,myHero=0,pv=null,am={},rl=0,flt=0,isHost=true,running=false,peer=null,hostConn=null,conns=[],rp={},rm={},bots=[],me={x:0,z:25,hp:100},myTeam=0,yaw=0,pitch=0,fire=false,fcd=0,flash=0,now=0;
-const dmgMe=d=>{if(me.hp>0){if(cheat&&shield>0){const a=Math.min(shield,d);shield-=a;d-=a}if(d>0)me.hp-=d*(inv.armor?.5:1);flash=.5;sfx('hurt')}};
+const dmgMe=d=>{if(me.hp>0){if(cheat&&shield>0){const a=Math.min(shield,d);shield-=a;d-=a}if(d>0)me.hp-=d*(inv.armor===2?.35:inv.armor?.5:1);flash=.5;sfx('hurt')}};
 // Round 2+: spawn is random inside the team's base (ground or second floor), and a spot is picked that is
 // not visible from the enemy base. zone = [x0,x1,z0,z1,y]. A map can define M.sp = [team0 zones, team1 zones]
 function spawnZones(t){const M=MAPS[map];if(M&&M.sp)return M.sp[t];return[t?[-26,26,-28,-19,0]:[-26,26,19,28,0]]}
@@ -905,13 +906,18 @@ function setGun(){
 function buyTime(){return !BR&&round>1?5:15}
 function openShop(){if(liveShop){liveShop=false;panel=false}$('rd').textContent='✅ Ready';inv={prim:wm=='sn'?'scout':null,armor:false,money:wm=='sn'?3000:5000,gl:0,sm:0};am={};cur=wm=='kn'?2:wm=='sn'?1:0;rl=0;buy=true;ph=2;buyT=buyTime();setGun();$('rd').disabled=false;$('rd').classList.toggle('h',round>1);$('wt').textContent='⏱ '+buyTime()+'s';$('s6').classList.remove('h');renderShop()}
 function renderShop(){
- $('mny').textContent='$'+inv.money;const L=$('wl');L.innerHTML='';
+ $('mny').textContent='$'+inv.money;$('sx').classList.toggle('h',!(inv.prim||liveShop));const L=$('wl');L.innerHTML='';
  const add=(t,on,f)=>{const b=document.createElement('button');b.innerHTML=t;b.className=on?'on':'';b.onclick=f;L.appendChild(b)};
  WS.filter(w=>w.p&&(w.t==null||w.t==myTeam)&&wm!='kn'&&(wm!='sn'||w.sn)).forEach(w=>add(w.n+(w.sn?' 🔭x4':'')+'<br><small>$'+w.p+' · '+w.d+(w.k>1?'x'+w.k:'')+' dmg · '+w.mag+' rounds</small>',inv.prim==w.id,()=>buyW(w.id)));
- add('🛡 Kevlar Vest<br><small>$650 · -50% dmg</small>',inv.armor,()=>{if(inv.armor){inv.armor=false;inv.money+=650}else if(inv.money>=650){inv.armor=true;inv.money-=650}renderShop()});
+ add('🛡 Kevlar Vest<br><small>$650 · -50% dmg</small>',inv.armor===true,()=>buyArmor(1));
+ add('🦺 Heavy Armor<br><small>$1050 · -65% dmg</small>',inv.armor===2,()=>buyArmor(2));
  if(wm=='all')add('💣 Grenade Launcher<br><small>$'+GLP+' · '+GLN+'pc · splash dmg</small>',inv.gl>0,()=>{if(inv.gl){inv.gl=0;inv.money+=GLP}else if(inv.money>=GLP){inv.gl=GLN;inv.money-=GLP}renderShop()});
  if(wm=='all')add('💨 Smoke Grenade<br><small>$'+SMP+' · '+SMN+'pc · blocks bot vision</small>',inv.sm>0,()=>{if(inv.sm){inv.sm=0;inv.money+=SMP}else if(inv.money>=SMP){inv.sm=SMN;inv.money-=SMP}renderShop()});
 }
+function buyArmor(k){const P={1:650,2:1050},c=inv.armor===2?2:inv.armor?1:0;
+ if(c==k){inv.money+=P[k];inv.armor=false}
+ else{const rf=c?P[c]:0;if(inv.money+rf<P[k])return;inv.money+=rf-P[k];inv.armor=k==2?2:true}
+ renderShop()}
 function buyW(id){
  const w=WD[id];
  if(inv.prim==id){if(wm=='sn')return;inv.money+=w.p;delete am[id];inv.prim=null;cur=0}
@@ -928,8 +934,13 @@ function inBase(){if(BR)return false;const Z=spawnZones(myTeam),m=2.5;return Z.s
 function loseGearIfDead(){gearKept=me.hp>0;if(!gearKept){inv={prim:wm=='sn'?'scout':null,armor:false,money:wm=='sn'?3000:5000,gl:0,sm:0};am={}}}
 let ntT=0;
 function toast(t){const e=$('nt');e.textContent=t;e.classList.remove('h');clearTimeout(ntT);ntT=setTimeout(()=>e.classList.add('h'),1800)}
+function xShop(){if(liveShop)closeShop();else closeBuyShop()}
+function closeBuyShop(){$('s6').classList.add('h');if(round==1||BR)$('rm').textContent='🛒 Tap 🛒 to change your weapon'}
 function toggleLiveShop(){
  if(!running||editing)return;
+ if(buy&&ph==2&&!liveShop){ // buy phase: open / close the shop again to change weapon
+  if(!$('s6').classList.contains('h'))return closeBuyShop();
+  $('rm').textContent='';$('rd').disabled=false;$('s6').classList.remove('h');renderShop();releaseTouch();document.exitPointerLock&&document.exitPointerLock();return}
  if(BR&&!liveShop)return toast('🛒 Pick your weapon before the drop');
  if(liveShop)return closeShop();
  if(panel||buy||ph!=0||rend)return;
@@ -1037,7 +1048,7 @@ function shoot(){
  fcd=W.r;sfx(W.id);fxSend({t:'shot',id:isHost?'h':(peer&&peer.id),w:W.id});if(W.knife){gun.position.z=-.8;gun.rotation.x=-.7}else{gun.position.z=-.4;gun.rotation.x=.08;flt=.05}pitch=Math.min(1.4,pitch+W.kk);
  const ts=bots.filter(b=>b.hp>0&&b.team!=myTeam&&(!BR||(b.x-me.x)*(b.x-me.x)+(b.z-me.z)*(b.z-me.z)<14400)).flatMap(b=>hm(b.m));
  for(const id in rm)if(rp[id]&&rp[id].hp>0&&rp[id].team!=myTeam)ts.push(...hm(rm[id]));
- const all=ts.concat(walls),dealt={};
+ const all=W.id=='kriss'?ts:ts.concat(walls),dealt={}; // cheat KRISS shoots through walls
  const sp=W.sn&&!scoped?.08:W.s;
  for(let n=0;n<W.k;n++){
   rc.setFromCamera({x:(Math.random()-.5)*sp,y:(Math.random()-.5)*sp},cam);rc.far=W.knife?2.8:80;
@@ -1210,7 +1221,7 @@ function loop(t){
   if(ph==1&&isHost){heroT-=dt;$('wt2').textContent=confirmed?'Waiting for others...':'⏱ '+Math.max(0,Math.ceil(heroT))+'s';if(heroT<=0)finalizeTeams()}
   if(ph==2&&isHost){buyT-=dt;$('wt').textContent='⏱ '+Math.max(0,Math.ceil(buyT))+'s';if(buyT<=0)endBuy()}
   else if(ph==2&&buy){buyT-=dt;$('wt').textContent='⏱ '+Math.max(0,Math.ceil(buyT))+'s'}
-  if(ph==2&&buy&&!BR&&round>1&&$('s6').classList.contains('h'))$('rm').textContent='✅ Weapon ready · starting in '+Math.max(0,Math.ceil(buyT))+'s';
+  if(ph==2&&buy&&!BR&&round>1&&$('s6').classList.contains('h'))$('rm').textContent='✅ Weapon ready · starting in '+Math.max(0,Math.ceil(buyT))+'s · tap 🛒 to change';
   if(isHost&&!buy)BR?brBots(dt):ubots(dt);
   bots.forEach(b=>{b.m.position.set(b.x,b.y||0,b.z);b.m.rotation.y=b.ry;b.m.scale.set(1,b.sl?.4:1,b.sl?1.5:1);
    if(BR){const ex=b.x-me.x,ez=b.z-me.z,nr=ex*ex+ez*ez<16900;b.m.visible=b.hp>0&&nr;if(nr){plate(b.m,'Bot '+(b.i+1),b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt)}}  // far bots are hidden = fewer draw calls
@@ -1224,7 +1235,7 @@ function loop(t){
   gun.visible=ph!=1&&!scoped&&!dth;
   if(ph==1){cam.position.set(0,1.4,26.5);cam.rotation.set(-.05,0,0);if(pv){pv.rotation.y=Math.sin(now*.8)*.7;const P=pv.userData.an;if(P){P.ph+=dt*5;P.a=.6;applyWalk(P)}}}
   flash=Math.max(0,flash-dt);$('fl').style.opacity=flash;
-  $('hp').textContent='❤ '+Math.max(0,Math.round(me.hp))+(inv.armor?' 🛡':'')+(cheat&&shield>0?' 🛡'+Math.ceil(shield):'')+' · '+wp().n+(wp().knife?'':' '+(rl>0?'🔄':WA().m+'/'+WA().r))+(!touch&&inv.gl?' 💣'+inv.gl:'')+(!touch&&inv.sm?' 💨'+inv.sm:'')+(me.pr?' 🧎':'')+(me.sl?' 🛷':'');
+  $('hp').textContent='❤ '+Math.max(0,Math.round(me.hp))+(inv.armor===2?' 🦺':inv.armor?' 🛡':'')+(cheat&&shield>0?' 🛡'+Math.ceil(shield):'')+' · '+wp().n+(wp().knife?'':' '+(rl>0?'🔄':WA().m+'/'+WA().r))+(!touch&&inv.gl?' 💣'+inv.gl:'')+(!touch&&inv.sm?' 💨'+inv.sm:'')+(me.pr?' 🧎':'')+(me.sl?' 🛷':'');
   {const tx=BR?'🔴 '+brHud():(myTeam?'You: 🔴':'You: 🔵')+'  |  🔵 '+alive(0)+' vs 🔴 '+alive(1),i=BR?tx.indexOf('🔴'):tx.lastIndexOf('🔴'),hh=tx.slice(0,i)+'<span id="rc">🔴</span>'+tx.slice(i+2);if($('bl').innerHTML!==hh)$('bl').innerHTML=hh}
   $('dd').textContent='';
  }else{cam.position.set(0,12,0);cam.rotation.set(-.4,now*.2,0)}
@@ -1238,6 +1249,8 @@ const KSHIELD=200;
 WD.kriss={id:'kriss',n:'KRISS Vector',d:28,r:.05,s:.03,mag:500,res:5000,rt:2.2,kk:.006,k:1,hm:3};
 GP.kriss={p:[[.07,.12,.38,0,0,-.2,0x1c1c1e],[.04,.02,.34,0,.07,-.2,0x111111],[.05,.06,.22,0,-.01,-.5,0x2a2a2d],[.03,.03,.1,0,0,-.65,0x111111],
  [.045,.2,.06,0,-.14,-.1,0x1a1a1a,.35],[.05,.16,.06,0,-.12,-.02,0x151515,.25],[.05,.07,.25,0,-.02,.2,0x222226],[.04,.04,.06,0,.095,-.2,0x222222]],mz:-.72,rh:-.02,lh:-.4};
+GP.vector=GP.kriss;
+SND.vector={v:.85,f:(o,t)=>{nz(o,t,.05,{t:'bandpass',f0:3400,q:.7,g:.8});tn(o,t,.05,{w:'square',f0:560,f1:170,g:.22});tn(o,t,.06,{f0:140,f1:55,g:.55})}};
 SND.kriss={v:.85,f:(o,t)=>{nz(o,t,.05,{t:'bandpass',f0:3400,q:.7,g:.8});tn(o,t,.05,{w:'square',f0:560,f1:170,g:.22});tn(o,t,.06,{f0:140,f1:55,g:.55})}};
 function cheatApply(){ // give / refill everything (also called at the start of every round while the cheat is ON)
  shield=KSHIELD;am.kriss={m:WD.kriss.mag,r:WD.kriss.res};cur=3;rl=0;scoped=false;setGun()}
