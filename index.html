@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Counterstrike With Friends</title>
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CS Friends">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="hud" class="h">
+ <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
+ <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="rm"></div><div id="sco" class="h"></div>
+ <div id="jb" class="cc h"><div id="jk"></div></div>
+ <div id="fb" class="cc h">🔫</div>
+ <div id="sw" class="cc h">🔁</div>
+ <div id="rl" class="cc h">R</div>
+ <div id="sp" class="cc h">🔭</div>
+ <div id="kn" class="cc h">🔪</div>
+ <div id="jp" class="cc h">⬆</div>
+ <div id="gl" class="cc h">💣<b class="bd" id="glc">0</b></div>
+ <div id="sm" class="cc h">💨<b class="bd" id="smc">0</b></div>
+ <div id="cr" class="cc h">🧎</div>
+ <div id="sd" class="cc h">🛷</div>
+ <div id="sh" class="cc h">🛒</div>
+ <div id="nt" class="h"></div>
+ <div id="hb" class="ex">📜</div>
+ <div id="sv" class="h"><div id="svt"></div><div class="r"><button id="svy" class="go" onpointerdown="svCast(1)">✔ Agree</button><button id="svn" onpointerdown="svCast(0)">✖ Disagree</button></div></div>
+ <div id="kc" class="h"><div id="kt"></div><div class="r"><button id="kpv" class="h" onpointerdown="specNext(-1)">◀</button><button id="kxx" class="h" onpointerdown="skipKc()">✖ Skip</button><button id="knx" class="h" onpointerdown="specNext(1)">▶</button></div></div>
+ <div id="st" class="ex" onclick="openSet()">⚙</div>
+ <div id="eb" class="h"><div id="ebg">⠿ drag this bar anywhere</div><div id="ebt">✏ Drag any button or HUD item (joystick, shop, health, score...) to where you want it</div>
+  <div class="r"><button class="go" onclick="saveEdit()">💾 Save</button><button onclick="resetLay()">↺ Reset</button><button onclick="cancelEdit()">✖ Cancel</button><button onclick="$('eb').classList.toggle('mini')">▁</button></div></div>
+</div>
+
+<div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="goLandscape()">🔄 Landscape</button><button onclick="openSet()">⚙ Settings</button></div>
+ <h1>COUNTERSTRIKE<br>WITH FRIENDS</h1>
+ <div>Game Mode</div><div class="r" id="gm"></div>
+ <div>Choose Weapon Mode</div><div class="r" id="wmd"></div>
+ <div id="mapt">Choose Map</div><div class="r" id="maps"></div>
+ <div id="brt" class="h">How many enemies? (1 - 50)</div>
+ <input id="brn" class="h" type="number" min="1" max="50" value="20" inputmode="numeric" style="width:110px;text-align:center">
+ <div class="r h" id="brq"></div>
+ <div id="bdt" class="h">Enemy difficulty</div><div class="r h" id="bdf"></div>
+ <button class="go" onclick="show('s11')">Next ▶</button></div>
+
+<div id="s11" class="m h"><h1>YOUR NAME</h1>
+ <div>What name do you want to use in the game?</div>
+ <input id="ni" placeholder="Your name" maxlength="12" autocomplete="off">
+ <div id="nerr" style="font-size:13px;color:#f66;min-height:16px"></div>
+ <button class="go" onclick="saveName()">Next ▶</button>
+ <button onclick="show('s1')">◀ Back</button></div>
+
+<div id="s2" class="m h"><h1>ROOM</h1>
+ <button class="go" onclick="gmode=='br'?mkRoom():show('s5')">➕ Create Room</button>
+ <div>or join a friend:</div>
+ <input id="ci" placeholder="Room code (4 digits)" inputmode="numeric" maxlength="4">
+ <button onclick="joinRoom()">Join Room</button>
+ <div id="js"></div>
+ <button onclick="leaveRoom();show('s11')">◀ Back</button></div>
+
+<div id="s5" class="m h"><h1>CHOOSE MODE</h1>
+ <div>Players per team (1v5, 2v3, etc. are allowed)</div>
+ <div class="r" id="mb"></div><div class="r" id="mr"></div>
+ <div>Bots to fill empty slots?</div><div class="r" id="mf"></div>
+ <div id="msum" style="font-size:15px;color:#fd0;font-weight:bold"></div>
+ <button class="go" onclick="mkRoom()">➕ Create Room</button>
+ <button onclick="show('s2')">◀ Back</button></div>
+
+<div id="s3" class="m h"><h1>LOBBY</h1>
+ <div>Room Code: <b id="code" style="font-size:28px;color:#f90">...</b></div>
+ <div style="font-size:13px">Turn on your phone's hotspot, have your friends connect to the same hotspot, then type the code.</div>
+ <div>Friends joined: <b id="pc">0</b></div>
+ <div id="pl" style="font-size:14px;color:#fd0"></div>
+ <div>Mode: <b id="md"></b> <span style="font-size:13px">(empty slots = bots if turned ON)</span></div>
+ <div id="l_cl"><div>Your team:</div><div class="r" id="lt"></div>
+ <div>Enemy difficulty:</div><div class="r" id="dfs"></div></div>
+ <button class="go" onclick="hostStart()">▶ START</button>
+ <button onclick="leaveRoom();show(gmode=='br'?'s2':'s5')">◀ Back</button></div>
+
+<div id="s12" class="m h"><h1>LOBBY</h1>
+ <div>✅ Joined! Waiting for the host to Start...</div>
+ <div>Players: <span id="pl2" style="color:#fd0"></span></div>
+ <div id="g_cl"><div>Your team:</div><div class="r" id="lt2"></div>
+ <div style="font-size:11px;opacity:.7">If a team is full, you will be moved to the other one.</div></div>
+ <button onclick="leaveRoom();show('s2')">◀ Back</button></div>
+
+<div id="s4" class="m h"><h1 id="ov"></h1>
+ <div id="mv4" style="font-size:16px;color:#fd0;font-weight:bold"></div>
+ <div id="sb4"></div>
+ <button class="go" onclick="location.reload()">Back to Menu</button>
+ <button onclick="showHist()">📜 History</button></div>
+
+<div id="s7" class="m h" style="background:none;justify-content:flex-end;pointer-events:none">
+ <div style="background:#000d;padding:12px;border-radius:14px;pointer-events:auto;width:100%;max-width:440px;display:flex;flex-direction:column;gap:8px">
+  <div><b id="ht">CHOOSE YOUR HERO</b> · <span id="wt2"></span></div>
+  <div class="r" id="hr"></div>
+  <div id="hn" style="font-size:13px"></div>
+  <button class="go" id="cf" onclick="confirmPick()">✅ Confirm</button>
+  <div style="font-size:11px;opacity:.7">If the team is full, you will be moved to the other one. Empty slots are filled by bots.</div>
+ </div></div>
+
+<div id="s6" class="m h" style="background:#000b"><h1>🛒 SHOP</h1>
+ <div>Money: <b id="mny"></b> · <span id="wt"></span></div>
+ <div style="font-size:13px">Pistol is free. Pick one main weapon and armor.</div>
+ <div class="r" id="wl"></div>
+ <button class="go" id="rd" onclick="readyBtn()">✅ Ready</button></div>
+
+<div id="s8" class="m h"><h1>📜 HISTORY</h1>
+ <div id="hl" style="font-size:14px;max-height:60vh;overflow-y:auto;text-align:left;display:flex;flex-direction:column;gap:6px"></div>
+ <button onclick="localStorage.removeItem('csf_history');showHist()">🗑 Clear</button>
+ <button onclick="show('s1')">◀ Back</button></div>
+
+<div id="s9" class="h"><div id="h9"><b>📜 HISTORY</b><button onpointerdown="closeLog()">✖</button></div>
+ <div id="sc9" style="font-weight:bold"></div>
+ <div id="sb9"></div></div>
+
+<div id="s10" class="m h" style="background:#000c"><h1>⚙ SETTINGS</h1>
+ <div style="font-size:13px">Controls &amp; HUD: place the joystick, buttons, shop button, health, score and kill feed wherever you like.</div>
+ <div class="r"><button id="bsfx" onclick="togSnd('sfx')">🔊 Sound: ON</button><button id="bmus" onclick="togSnd('mus')">🎵 Music: ON</button></div>
+ <div class="r" style="font-size:13px"><label>🔊 <input id="vsfx" type="range" min="0" max="100" oninput="setVol('vs',this.value)" onchange="sfx('ak')"></label><label>🎵 <input id="vmus" type="range" min="0" max="100" oninput="setVol('vm',this.value)"></label></div>
+ <button class="go" onclick="startEdit()">✏ Edit Controls</button>
+ <button onclick="goLandscape()">🔄 Landscape</button>
+ <button onclick="resetLay();closeP()">↺ Reset to default</button>
+ <button id="bsur" class="h dg" onclick="surrender()">🏳 Surrender (team vote)</button>
+ <button id="bext" class="h dg" onclick="exitGame()">🚪 Exit Game</button>
+ <button onclick="closeP()">✖ Close</button>
+ <div style="font-size:11px;opacity:.7">If you edit during a game, the game keeps running, so be careful.</div></div>
+
+<div id="s13" class="m h" style="background:#000c"><h1>⭐ SECRET</h1>
+ <div class="r"><button id="chon" onclick="setCheat(1)">✅ ON</button><button id="choff" onclick="setCheat(0)">⛔ OFF</button></div>
+ <div id="chi" style="font-size:13px;opacity:.85"></div>
+ <button onclick="closeCheat()">✖ Close</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="script.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body></html>

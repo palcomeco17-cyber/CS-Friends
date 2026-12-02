@@ -1,0 +1,88 @@
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+.m{position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:12px;text-align:center;overflow-y:auto;touch-action:pan-y}
+.m.h,.h{display:none}
+h1{margin:0;font-size:clamp(18px,5.2vh,26px);line-height:1.15;color:#f90}
+.r{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button,input{font:inherit;font-size:15px;padding:9px 14px;border-radius:10px;border:2px solid #555;background:#222;color:#fff}
+input[type=range]{padding:0;border:0;background:none;width:110px;vertical-align:middle}
+input{-webkit-user-select:text;user-select:text}
+button.on{border-color:#f90;background:#4a3000}
+button.go{background:#c60;border-color:#f90}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hp{position:absolute;left:14px;bottom:14px;font-size:22px;font-weight:bold}
+#bl{position:absolute;right:14px;top:10px;font-size:16px;text-align:right;white-space:pre}
+#cx{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #0f0;border-radius:50%;opacity:.8}
+#fl{position:absolute;inset:0;background:red;opacity:0}
+#dd{position:absolute;top:40%;width:100%;text-align:center;font-size:28px}
+#sc{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:16px;font-weight:bold}
+#rm{position:absolute;top:25%;width:100%;text-align:center;font-size:26px}
+#fb{position:fixed;right:24px;bottom:40px;width:90px;height:90px;border-radius:50%;background:#f904;border:3px solid #f90;display:flex;align-items:center;justify-content:center;font-size:36px;pointer-events:auto}
+#sw{position:fixed;right:34px;bottom:150px;width:60px;height:60px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:26px;pointer-events:auto}
+.h{display:none!important}
+#wl button small{opacity:.8}
+#rl{position:fixed;right:114px;bottom:120px;width:56px;height:56px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;pointer-events:auto}
+#kf{position:absolute;left:10px;top:34px;font-size:13px;white-space:pre;line-height:1.35;text-shadow:0 0 3px #000,0 0 3px #000}
+#sco{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 0,transparent 34vmin,#000 34.5vmin)}
+#sco::before,#sco::after{content:'';position:absolute;background:#000}
+#sco::before{left:0;right:0;top:50%;height:1px}
+#sco::after{top:0;bottom:0;left:50%;width:1px}
+#sp{position:fixed;right:34px;bottom:225px;width:60px;height:60px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:26px;pointer-events:auto}
+#kn{position:fixed;right:114px;bottom:190px;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+#s6{overflow-y:auto;touch-action:pan-y;justify-content:safe center}
+#wl button{padding:8px 12px;font-size:14px}
+#jb{position:fixed;width:120px;height:120px;border-radius:50%;background:#0003;border:3px solid #fff6;pointer-events:none}
+#jk{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#fff5;border:2px solid #fff9}
+#jp{position:fixed;width:64px;height:64px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:26px;pointer-events:auto}
+#hb,#st{position:absolute;top:34px;width:44px;height:44px;border-radius:50%;background:#0006;border:2px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:19px;pointer-events:auto;z-index:6}
+#hb{right:66px}#st{right:14px}
+#gl,#sm,#cr,#sd{position:fixed;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+#cr.on,#sd.on{background:#f904;border-color:#f90}
+.cc.z{opacity:.4}
+.bd{position:absolute;right:-4px;top:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c60;font-size:12px;line-height:18px;text-align:center}
+/* history: non-blocking, touches pass through to the game */
+#s9{position:fixed;top:88px;right:8px;width:min(330px,48vw);max-height:56vh;overflow:hidden;background:#0008;border:2px solid #fff4;border-radius:12px;padding:6px 8px;font-size:12px;pointer-events:none;z-index:4}
+#h9{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px}
+#h9 button{pointer-events:auto;padding:2px 12px;font-size:13px}
+#s9 .row{font-size:12px;grid-template-columns:1fr 20px 20px 20px}
+#s9 .sb{max-width:none}
+#eb{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#000d;padding:8px 12px;border-radius:12px;text-align:center;font-size:13px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;z-index:5}
+#eb button{padding:6px 12px}
+#hud.ed .cc{outline:2px dashed #3f3;pointer-events:auto;opacity:.9;cursor:move}
+.sb{display:flex;width:100%;max-width:580px;background:#000a;border:2px solid #666;border-radius:12px;overflow:hidden;text-align:left}
+.tm{flex:1;min-width:0;padding:6px 8px}
+.tm+.tm{border-left:2px solid #666}
+.th{font-weight:bold;font-size:14px;margin-bottom:4px}
+.row{display:grid;grid-template-columns:1fr 26px 26px 26px;gap:4px;font-size:14px;padding:2px 3px;border-radius:5px}
+.row span{text-align:center}
+.row span:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.hd{opacity:.6;font-size:12px}
+.row.me{color:#fd0}
+.row.mvp{background:#4a3000;font-weight:bold}
+/* killcam + spectate */
+#kc{position:absolute;top:44px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
+#kt{background:#000a;padding:6px 14px;border-radius:12px;font-weight:bold;font-size:15px;white-space:nowrap;text-shadow:0 0 3px #000}
+#kc button{pointer-events:auto;padding:8px 18px;font-size:16px}
+
+/* in-game shop button + toast + editable HUD items */
+#sh{position:fixed;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+#nt{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:12px;font-weight:bold;font-size:15px;text-align:center;max-width:80vw;z-index:7}
+#hud.ed .ex{outline:2px dashed #3f3;pointer-events:auto;cursor:move;min-width:34px;min-height:22px;z-index:6}
+/* edit bar: draggable + minimizable so it never blocks the controls */
+#eb{cursor:grab;touch-action:none;max-width:min(92vw,420px)}
+#eb:active{cursor:grabbing}
+#ebg{font-size:11px;opacity:.65;letter-spacing:.5px}
+#eb.mini{padding:4px 8px;gap:2px}#eb.mini #ebt{display:none}#eb.mini button{padding:3px 8px;font-size:12px}
+/* compact menus (fit short landscape phones) + settings/history/landscape in the top-right corner */
+#s1{padding-top:46px}
+#tb{position:absolute;top:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#tb button{padding:6px 10px;font-size:13px;border-radius:9px}
+@media (max-height:520px){.m{gap:5px;padding:8px}.m>div{font-size:14px}button,input{padding:6px 12px;font-size:14px}#s1{padding-top:40px}.r{gap:6px}}
+@media (max-height:400px){h1{font-size:18px}.m>div{font-size:13px}button,input{padding:5px 10px;font-size:13px}}
+button.dg{border-color:#c33;background:#3a0f0f}
+/* hidden cheat opener: one of the red circles in the team counter */
+#rc{pointer-events:auto;display:inline-block;padding:4px 3px;margin:-4px -3px}
+/* surrender vote */
+#sv{position:absolute;top:84px;left:50%;transform:translateX(-50%);background:#000d;border:2px solid #fa0;border-radius:12px;padding:8px 12px;text-align:center;font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:center;max-width:90vw;pointer-events:none;z-index:6}
+#sv button{pointer-events:auto;padding:8px 18px}
