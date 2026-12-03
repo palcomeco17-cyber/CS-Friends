@@ -1,4 +1,4 @@
-const V='csf-v10';
+const V='csf-v11';
 const SHELL=['./','index.html','style.css','script.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js'];
 // install: save the whole game (files + three.js + peerjs) so it opens with no internet
@@ -15,5 +15,5 @@ self.addEventListener('fetch',e=>{
   e.respondWith(caches.match(r.url).then(m=>m||fetch(r.url,{mode:'cors'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r.url,cp))}return res})));return}
  if(u.origin!==location.origin)return;
  // game files: newest from network, saved copy when offline
- e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res})
+ e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res})
   .catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('index.html'))))});

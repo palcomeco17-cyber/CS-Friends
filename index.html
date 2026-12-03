@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css?v=11"></head><body>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
  <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="sco" class="h"></div>
@@ -35,7 +35,7 @@
   <div class="r"><button class="go" onclick="saveEdit()">💾 Save</button><button onclick="resetLay()">↺ Reset</button><button onclick="cancelEdit()">✖ Cancel</button><button onclick="$('eb').classList.toggle('mini')">▁</button></div></div>
 </div>
 
-<div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="showProfile()">👤 Profile</button></div>
+<div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="window.showProfile?showProfile():location.reload()">👤 Profile</button></div>
  <h1>COUNTERSTRIKE<br>WITH FRIENDS</h1>
  <div>Game Mode</div><div class="r" id="gm"></div>
  <div>Choose Weapon Mode</div><div class="r" id="wmd"></div>
@@ -154,6 +154,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js"></script>
+<script src="script.js?v=11"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
