@@ -1331,7 +1331,10 @@ function setCheat(on){
  else if(!on&&cheat){cheat=false;shield=0;delete am.kriss;cur=wm=='kn'?2:(inv.prim?1:0);rl=0;scoped=false;setGun();toast('⭐ OFF')}
  refCheat()}
 function refCheat(){$('chon').className=cheat?'on':'';$('choff').className=cheat?'':'on';$('chi').textContent=cheat?'ON':'OFF'}
-$('bl').addEventListener('pointerdown',e=>{if(e.target.id=='rc'&&!editing){e.preventDefault();openCheat()}});
+// secret: tap the ⚙ SETTINGS title 3 times quickly -> cheat panel (no visible button anywhere)
+let stTaps=0,stT=0;
+$('s10').querySelector('h1').addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();stTaps=t-stT<1200?stTaps+1:1;stT=t;
+ if(stTaps>=3){stTaps=0;$('s10').classList.add('h');panel=true;refCheat();$('s13').classList.remove('h')}});
 function openCheat(){if(!running||editing||panel)return;closeLog();panel=true;releaseTouch();refCheat();$('s13').classList.remove('h');document.exitPointerLock&&document.exitPointerLock()}
 function closeCheat(){panel=false;$('s13').classList.add('h')}
 
