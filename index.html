@@ -35,7 +35,7 @@
   <div class="r"><button class="go" onclick="saveEdit()">💾 Save</button><button onclick="resetLay()">↺ Reset</button><button onclick="cancelEdit()">✖ Cancel</button><button onclick="$('eb').classList.toggle('mini')">▁</button></div></div>
 </div>
 
-<div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="goLandscape()">🔄 Landscape</button><button onclick="openSet()">⚙ Settings</button></div>
+<div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="showProfile()">👤 Profile</button></div>
  <h1>COUNTERSTRIKE<br>WITH FRIENDS</h1>
  <div>Game Mode</div><div class="r" id="gm"></div>
  <div>Choose Weapon Mode</div><div class="r" id="wmd"></div>
@@ -111,6 +111,23 @@
 <div id="s8" class="m h"><h1>📜 HISTORY</h1>
  <div id="hl" style="font-size:14px;max-height:60vh;overflow-y:auto;text-align:left;display:flex;flex-direction:column;gap:6px"></div>
  <button onclick="localStorage.removeItem('csf_history');showHist()">🗑 Clear</button>
+ <button onclick="show('s1')">◀ Back</button></div>
+
+<div id="s14" class="m h"><h1>🎒 INVENTORY</h1>
+ <div id="ipts" style="font-size:18px;color:#fd0;font-weight:bold"></div>
+ <div style="font-size:12px;opacity:.8">Earn points by playing: kill +100 · assist +25 · round win +150 · match +300 · win +700</div>
+ <div class="r" id="iw"></div>
+ <div class="r" id="isk" style="max-width:520px"></div>
+ <button onclick="showProfile()">◀ Back</button></div>
+
+<div id="s15" class="m h"><h1>👤 PROFILE</h1>
+ <div id="pfn" style="font-size:20px;font-weight:bold"></div>
+ <div id="pfp" style="font-size:18px;color:#fd0;font-weight:bold"></div>
+ <div class="r"><button class="go" onclick="showInv()">🎒 Inventory</button><button onclick="openSet()">⚙ Settings</button><button onclick="goLandscape()">🔄 Landscape</button></div>
+ <div style="font-size:14px">My weapon skins</div>
+ <div id="pfw" style="font-size:13px;text-align:left;display:flex;flex-direction:column;gap:3px;max-width:420px;width:100%"></div>
+ <div class="r"><button onclick="backupInv()">💾 Backup code</button><button onclick="restoreInv()">📥 Restore</button></div>
+ <div style="font-size:11px;opacity:.7;max-width:380px">Your points and skins are saved on this phone and cannot be changed. If you reinstall or clear the app data, use the Backup code to get them back.</div>
  <button onclick="show('s1')">◀ Back</button></div>
 
 <div id="s9" class="h"><div id="h9"><b>📜 HISTORY</b><button onpointerdown="closeLog()">✖</button></div>

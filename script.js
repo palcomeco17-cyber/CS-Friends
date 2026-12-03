@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),T=THREE,touch='ontouchstart' in window;
-const show=id=>{['s1','s2','s3','s4','s5','s6','s7','s8','s11','s12'].forEach(s=>$(s).classList.toggle('h',s!=id))};
+const show=id=>{['s1','s2','s3','s4','s5','s6','s7','s8','s11','s12','s14','s15'].forEach(s=>$(s).classList.toggle('h',s!=id))};
 
 // ---------- player name ----------
 const NK='csf_name',cleanName=v=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12);
@@ -231,7 +231,7 @@ function nm(k){const c=k[0],i=k.slice(1),self=isHost?'H':'P'+(peer&&peer.id);let
  else{t=k==self?myTeam:rp[i]&&rp[i].team;n=NM[k]||'P'+i.slice(-3)}
  return(t?'🔴':'🔵')+(k==self?'You':n)}
 function renderKF(){const x=kfeed.filter(e=>now-e.t<7).slice(-5).map(e=>e.s).join('\n');if(x!=kfS){kfS=x;$('kf').textContent=x}}
-function addKill(k,v,w,r,as){if(v==selfK())myKiller={k,w,t:now};if(k)bump(k,'k');bump(v,'d');(as||[]).forEach(a=>bump(a,'a'));const x='R'+r+' '+(k?nm(k)+(w?' ['+w+']':'')+' ➜ ':'☠ ')+nm(v);klog.push(x);if(klog.length>200)klog.shift();kfeed.push({t:now,s:x});if(kfeed.length>20)kfeed.shift();renderKF();if(logOpen)refreshLog()}
+function addKill(k,v,w,r,as){if(v==selfK())myKiller={k,w,t:now};if(k&&k==selfK()&&v!=k)addPts(PT_KILL);if((as||[]).includes(selfK()))addPts(PT_ASSIST);if(k)bump(k,'k');bump(v,'d');(as||[]).forEach(a=>bump(a,'a'));const x='R'+r+' '+(k?nm(k)+(w?' ['+w+']':'')+' ➜ ':'☠ ')+nm(v);klog.push(x);if(klog.length>200)klog.shift();kfeed.push({t:now,s:x});if(kfeed.length>20)kfeed.shift();renderKF();if(logOpen)refreshLog()}
 function emitKill(k,v,w,as){addKill(k,v,w,round,as);conns.forEach(c=>c.open&&c.send({t:'kill',k,v,w,r:round,as}))}
 function trackKills(){
  const f=(key,hp)=>{if(hp>0){delete dead[key];return}if(dead[key])return;dead[key]=1;const l=lastHit[key];if(l&&l.a){const dm=dmgBy[key]||{},as=Object.keys(dm).filter(x=>x!=l.a&&dm[x]>=ASSIST);delete lastHit[key];delete dmgBy[key];emitKill(l.a,key,l.w,as)}else if(BR&&!l)emitKill(null,key,'Zone')};
@@ -245,7 +245,7 @@ function showHist(){const h=getHist(),L=$('hl');L.innerHTML=h.length?'':'No hist
   const k=document.createElement('div');k.style.cssText='display:none;font-size:12px;opacity:.85;white-space:pre-wrap;padding:4px 0 0 8px';
   k.textContent=histDetail(x);d.style.cursor='pointer';d.onclick=()=>k.style.display=k.style.display=='none'?'block':'none';d.appendChild(k);L.appendChild(d)});show('s8')}
 const updSc=()=>{if(BR){$('sc').textContent='🪂 Battle Royale · 💀 '+sv(selfK()).k+' kills';return}$('sc').textContent='🔵 '+score[0]+' - '+score[1]+' 🔴 · Round '+round+'/'+MAXR;if(logOpen)refreshLog()};
-const roundMsg=(w,fin)=>{$('rm').textContent=(w<0?'⏱ Time is up · next round ':w==myTeam?'✅ Round won ':'❌ Round lost ')+round+(fin?' (last)':'');updSc()};
+const roundMsg=(w,fin)=>{if(w>=0&&w==myTeam)addPts(PT_ROUND);$('rm').textContent=(w<0?'⏱ Time is up · next round ':w==myTeam?'✅ Round won ':'❌ Round lost ')+round+(fin?' (last)':'');updSc()};
 function newRound(){
  svCancel();round++;rend=false;$('rm').textContent='';fire=false;lastHit={};dead={};dmgBy={};scoped=false;clearFx();rec=[];myKiller=null;endDeath();
  bots.forEach(b=>{const s=spawnPos(b.team);b.x=s[0];b.z=s[1];b.y=s[2]||0;b.hp=100;b.cd=1+Math.random();botKit(b)});
@@ -468,7 +468,7 @@ function endGame(w){if(!running)return;running=false;document.exitPointerLock&&d
  const ms=w==-1?'🔌 Host disconnected':w==2?'🤝 DRAW':w==myTeam?'🏆 YOU BEAT THE ENEMY!':'💀 YOU WERE DEFEATED';
  $('ov').innerHTML=ms+'<br><small>'+score[myTeam]+' - '+score[1-myTeam]+'</small>';
  {const m=mvpOf(w==2||w==-1?-1:w);renderSB($('sb4'),m&&m.key);$('mv4').textContent=m?'⭐ MVP: '+m.n+' · '+m.k+' kills · '+m.a+' assists · '+m.d+' deaths':''}
- if(w!=-1)saveHist(w);show('s4')}
+ if(w!=-1){saveHist(w);addPts(PT_MATCH+(w==myTeam?PT_WIN:0))}if(sesPts>0)$('ov').innerHTML+='<br><small>⭐ +'+sesPts+' points (total '+INV.pts+')</small>';sesPts=0;show('s4')}
 
 // ---------- network ----------
 function hurt(id,d,from,w){reg(id=='h'?'H':'P'+id,from,w,d);if(id=='h')dmgMe(d);else{const c=conns.find(c=>c.peer==id);c&&c.open&&c.send({t:'dmg',d})}}
@@ -937,8 +937,13 @@ function reload(){const W=wp(),a=WA();if(rl>0||a.r<=0||a.m>=W.mag)return;rl=W.rt
 function setCur(c){if(c==3){if(!cheat)return}else if(wm=='kn')c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
 const swap=()=>{const o=(wm=='kn'?[2]:(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
 function setGun(){
- const W=wp(),G=GP[W.id];gun.clear();
- G.p.forEach(([w,h,d,x,y,z,c,rx])=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);if(rx)m.rotation.x=rx;gun.add(m)});
+ const W=wp(),G=GP[W.id];gun.clear();gun.userData.glow=null;
+ const SK=curSkin(W.id),gl=[];
+ G.p.forEach(([w,h,d,x,y,z,c,rx],i)=>{let mt=mat(c);
+  if(SK&&W.id!='knife'||SK&&i==0){const col=i==0||SK.g?SK.c:dk2(SK.c,.55);mt=new T.MeshLambertMaterial({color:col});if(SK.g){mt.emissive=new T.Color(SK.c);mt.emissiveIntensity=.7;gl.push(mt)}}
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mt);m.position.set(x,y,z);if(rx)m.rotation.x=rx;gun.add(m);
+  if(SK&&SK.g&&i==0&&W.id!='knife'){const sm=new T.MeshBasicMaterial({color:0xffffff});sm.color.set(SK.c).lerp(new T.Color(0xffffff),.55);const s=new T.Mesh(new T.BoxGeometry(w*.5,.012,d*.9),sm);s.position.set(x,y+h/2+.007,z);gun.add(s);gl.push({sm})}});
+ if(gl.length)gun.userData.glow=gl;
  const b=(w,h,d,x,y,z,c,ry)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);if(ry)m.rotation.y=ry;gun.add(m)};
  b(.06,.06,.09,.0,-.1,G.rh,0xd9a77f);b(.08,.08,.4,.03,-.14,G.rh+.28,0x2a3a2a);
  b(.06,.06,.09,-.02,-.06,G.lh,0xd9a77f);b(.08,.08,.4,-.1,-.12,G.lh+.3,0x2a3a2a,.3);
@@ -1283,7 +1288,7 @@ function loop(t){
   if(!buy)move(dt);fcd-=dt;gcd-=dt;updFx(dt);camH+=((me.pr?.55:me.sl?.95:1.6)-camH)*Math.min(1,10*dt);
   $('glc').textContent=inv.gl;$('smc').textContent=inv.sm;$('gl').classList.toggle('z',!inv.gl);$('sm').classList.toggle('z',!inv.sm);$('cr').classList.toggle('on',!!me.pr);$('sd').classList.toggle('on',!!me.sl);$('sd').classList.toggle('z',!me.sl&&(me.slc||0)>0);{const ok=me.hp>0&&inBase();$('sh').classList.toggle('z',!ok);if(liveShop&&!ok)closeShop()}{const W0=wp();if((W0.ads||W0.sn)&&AUTOSC&&fire&&!pFire&&me.hp>0&&!buy&&ph!=1&&rl<=0&&WA().m>0&&!scoped){scoped=true;autoSc=true}}if(fire&&!buy)shoot();gun.position.z+=(-.5-gun.position.z)*10*dt;gun.rotation.x*=Math.max(0,1-12*dt);
   if(rl>0){rl-=dt;if(rl<=0){const W=wp(),a=WA(),t=Math.min(W.mag-a.m,a.r);a.m+=t;a.r-=t}}
-  if(gun.userData.fl)gun.userData.fl.visible=flt>0;flt-=dt;
+  if(gun.userData.fl)gun.userData.fl.visible=flt>0;if(gun.userData.glow){const k=.65+.35*Math.sin(now*5);gun.userData.glow.forEach(m=>{if(m.emissiveIntensity!=null)m.emissiveIntensity=k})};flt-=dt;
   {const W=wp();if((W.ads||W.sn)&&AUTOSC&&me.hp>0&&!buy&&ph!=1&&!fire&&pFire&&autoSc)scoped=false;if(!scoped)autoSc=false; // auto-scope: hold fire = x4 scope, release = back to normal (only if the scope was opened by firing)
    pFire=fire;if(scoped&&(!(W.sn||W.ads)||me.hp<=0||buy||ph==1))scoped=false;const tf=scoped?21.7:75+(me.sl?7:0);if(cam.fov!=tf){cam.fov=scoped||Math.abs(cam.fov-tf)<.1?tf:cam.fov+(tf-cam.fov)*Math.min(1,12*dt);cam.updateProjectionMatrix()}
    $('sco').classList.toggle('h',!scoped);$('cx').classList.toggle('h',scoped||!!dth);if(!editing)$('sp').classList.toggle('h',!(touch&&(W.sn||W.ads)))}
@@ -1345,3 +1350,49 @@ function togAutoSc(){AUTOSC=!AUTOSC;try{localStorage.setItem('csf_autosc',AUTOSC
 ascUi();
 
 loadMap(0);requestAnimationFrame(loop);
+
+
+// ================= INVENTORY / SKINS =================
+// Points are earned by playing (kills, assists, round wins, finishing / winning a match) and saved on this phone.
+// Plain skins are cheap, glowing "dragon" skins cost 10,000.
+const PT_KILL=100,PT_ASSIST=25,PT_ROUND=150,PT_MATCH=300,PT_WIN=700,IK='csf_inv';
+const dk2=(c,f)=>{const r=(c>>16&255)*f|0,g=(c>>8&255)*f|0,b=(c&255)*f|0;return r<<16|g<<8|b};
+const SKINS=[
+ {id:'forest',n:'Forest Camo',c:0x4f6b3a,p:800},{id:'desert',n:'Desert Sand',c:0xb99b62,p:800},{id:'arctic',n:'Arctic Grey',c:0xb8c2cc,p:1200},
+ {id:'dr_red',n:'🐉 Dragon Red',c:0xff2a1a,p:10000,g:1},{id:'dr_blue',n:'🐉 Dragon Blue',c:0x2a7bff,p:10000,g:1},{id:'dr_white',n:'🐉 Dragon White',c:0xf4f8ff,p:10000,g:1}];
+const SKD=Object.fromEntries(SKINS.map(s=>[s.id,s]));
+const IW=[['vector','KRISS Vector'],['ak','AK-47'],['m4','M4A1'],['awp','AWP'],['scout','Scout'],['mp5','MP5'],['nova','Nova'],['usp','USP-S'],['glock','Glock-18'],['knife','Knife']];
+let INV={pts:0,own:{},eq:{},bonus:0},sesPts=0,invW='vector';
+const sig=s=>{let h=5381;const t='csf|'+s+'|k9';for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36)};
+const invStr=()=>{const s=JSON.stringify({pts:INV.pts,own:INV.own,eq:INV.eq,bonus:INV.bonus});return s+'~'+sig(s)};
+function invParse(t){try{const i=t.lastIndexOf('~'),s=t.slice(0,i);if(i<0||sig(s)!==t.slice(i+1))return null;const q=JSON.parse(s);return{pts:Math.max(0,+q.pts||0),own:q.own||{},eq:q.eq||{},bonus:q.bonus?1:0}}catch(e){return null}}
+const idb=(fn)=>{try{const r=indexedDB.open('csf_acc',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{try{fn(r.result)}catch(e){}}}catch(e){}};
+const saveInv=()=>{const t=invStr();try{localStorage.setItem(IK,t)}catch(e){}idb(d=>d.transaction('k','readwrite').objectStore('k').put(t,'inv'))};
+{let t=null;try{t=localStorage.getItem(IK)}catch(e){}const q=t&&invParse(t);if(q)Object.assign(INV,q);
+ else{ // old unsigned save (earlier version) or nothing -> try the phone's backup copy
+  try{const o=JSON.parse(t);if(o&&typeof o=='object'){INV.pts=+o.pts||0;INV.own=o.own||{};INV.eq=o.eq||{}}}catch(e){}
+  idb(d=>{const g=d.transaction('k').objectStore('k').get('inv');g.onsuccess=()=>{const b=g.result&&invParse(g.result);if(b&&!t){Object.assign(INV,b);saveInv();if($('s14')&&!$('s14').classList.contains('h'))renderInv()}}})}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+// welcome bonus: every account starts with 30,000 points (given once)
+if(!INV.bonus){INV.bonus=1;INV.pts+=30000;saveInv();setTimeout(()=>alert('🎁 Welcome bonus: +30,000 points! Open 👤 Profile → 🎒 Inventory to buy skins.'),800)}
+function backupInv(){prompt('Copy this backup code and keep it safe:',btoa(unescape(encodeURIComponent(invStr()))))}
+function restoreInv(){const c=prompt('Paste your backup code:');if(!c)return;let q=null;try{q=invParse(decodeURIComponent(escape(atob(c.trim()))))}catch(e){}
+ if(!q)return alert('❌ Invalid backup code');INV.pts=q.pts;INV.own=q.own;INV.eq=q.eq;INV.bonus=1;saveInv();showProfile();alert('✅ Account restored')}
+function showProfile(){$('pfn').textContent='👤 '+(myName||'Player');$('pfp').textContent='⭐ '+INV.pts+' points';
+ $('pfw').innerHTML=IW.map(([id,n])=>{const o=(INV.own[id]||[]).length,e=INV.eq[id]?SKD[INV.eq[id]].n:'Default';return'<div>🔫 <b>'+n+'</b> · '+e+(o?' <span style="opacity:.7">('+o+' owned)</span>':'')+'</div>'}).join('');show('s15')}
+function addPts(n){INV.pts+=n;sesPts+=n;saveInv()}
+const skKey=id=>id=='kriss'?'vector':id;
+function curSkin(id){const e=INV.eq[skKey(id)];return e?SKD[e]:null}
+function showInv(){renderInv();show('s14')}
+function renderInv(){
+ $('ipts').textContent='⭐ '+INV.pts+' points';
+ $('iw').innerHTML='';IW.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.className=id==invW?'on':'';b.onclick=()=>{invW=id;renderInv()};$('iw').appendChild(b)});
+ const L=$('isk');L.innerHTML='';
+ const mk=(t,sub,cls,fn,dis)=>{const b=document.createElement('button');b.innerHTML=t+'<br><small>'+sub+'</small>';b.className=cls||'';if(dis)b.disabled=true;b.onclick=fn;L.appendChild(b);return b};
+ mk('Default','free'+(INV.eq[invW]?'':' · ✔ equipped'),INV.eq[invW]?'':'on',()=>{delete INV.eq[invW];saveInv();renderInv()});
+ SKINS.forEach(s=>{const own=(INV.own[invW]||[]).includes(s.id),eq=INV.eq[invW]==s.id,hex='#'+s.c.toString(16).padStart(6,'0');
+  const b=mk(s.n+(s.g?' ✨':''),eq?'✔ IN USE':own?'owned · tap to use':'🔒 '+s.p+' pts',eq?'on':'',()=>{
+   if(own){INV.eq[invW]=s.id;saveInv();renderInv()}
+   else if(INV.pts>=s.p){if(!confirm('Buy '+s.n+' for '+s.p+' points?'))return;INV.pts-=s.p;(INV.own[invW]=INV.own[invW]||[]).push(s.id);INV.eq[invW]=s.id;saveInv();renderInv()}
+   else alert('Not enough points. You need '+(s.p-INV.pts)+' more. Keep playing!')});
+  b.style.borderColor=hex;if(s.g)b.style.boxShadow='0 0 10px '+hex+',inset 0 0 8px '+hex+'55'})}
