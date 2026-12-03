@@ -1378,12 +1378,12 @@ if(!INV.bonus){INV.bonus=1;INV.pts+=30000;saveInv();setTimeout(()=>alert('🎁 W
 function backupInv(){prompt('Copy this backup code and keep it safe:',btoa(unescape(encodeURIComponent(invStr()))))}
 function restoreInv(){const c=prompt('Paste your backup code:');if(!c)return;let q=null;try{q=invParse(decodeURIComponent(escape(atob(c.trim()))))}catch(e){}
  if(!q)return alert('❌ Invalid backup code');INV.pts=q.pts;INV.own=q.own;INV.eq=q.eq;INV.bonus=1;saveInv();showProfile();alert('✅ Account restored')}
-function showProfile(){$('pfn').textContent='👤 '+(myName||'Player');$('pfp').textContent='⭐ '+INV.pts+' points';
- $('pfw').innerHTML=IW.map(([id,n])=>{const o=(INV.own[id]||[]).length,e=INV.eq[id]?SKD[INV.eq[id]].n:'Default';return'<div>🔫 <b>'+n+'</b> · '+e+(o?' <span style="opacity:.7">('+o+' owned)</span>':'')+'</div>'}).join('');show('s15')}
+function showProfile(){try{$('pfn').textContent='👤 '+(myName||'Player');$('pfp').textContent='⭐ '+INV.pts+' points';
+ $('pfw').innerHTML=IW.map(([id,n])=>{const o=(INV.own[id]||[]).length,e=INV.eq[id]?SKD[INV.eq[id]].n:'Default';return'<div>🔫 <b>'+n+'</b> · '+e+(o?' <span style="opacity:.7">('+o+' owned)</span>':'')+'</div>'}).join('');show('s15')}catch(e){alert('Profile error: '+e.message)}}
 function addPts(n){INV.pts+=n;sesPts+=n;saveInv()}
 const skKey=id=>id=='kriss'?'vector':id;
 function curSkin(id){const e=INV.eq[skKey(id)];return e?SKD[e]:null}
-function showInv(){renderInv();show('s14')}
+function showInv(){try{renderInv();show('s14')}catch(e){alert('Inventory error: '+e.message)}}
 function renderInv(){
  $('ipts').textContent='⭐ '+INV.pts+' points';
  $('iw').innerHTML='';IW.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.className=id==invW?'on':'';b.onclick=()=>{invW=id;renderInv()};$('iw').appendChild(b)});
