@@ -931,11 +931,11 @@ function brBots(dt){
 }
 
 // ---------- weapons & shop ----------
-const wp=()=>cur==3&&cheat?WD.kriss:cur==2?WD.knife:cur==1&&inv.prim?WD[inv.prim]:WD[myTeam?'glock':'usp'];
+const wp=()=>cur==3&&cheat?WD.kriss:cur==4&&cheat?WD.cpist:cur==2?WD.knife:cur==1&&inv.prim?WD[inv.prim]:WD[myTeam?'glock':'usp'];
 const WA=()=>am[wp().id]||(am[wp().id]={m:wp().mag,r:wp().res});
 function reload(){const W=wp(),a=WA();if(rl>0||a.r<=0||a.m>=W.mag)return;rl=W.rt;scoped=false;sfx('reload')}
-function setCur(c){if(c==3){if(!cheat)return}else if(wm=='kn')c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
-const swap=()=>{const o=(wm=='kn'?[2]:(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
+function setCur(c){if(c==3||c==4){if(!cheat)return}else if(wm=='kn')c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
+const swap=()=>{const o=(wm=='kn'?[2]:(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3,4]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
 function setGun(){
  const W=wp(),G=GP[W.id];gun.clear();gun.userData.glow=null;
  const SK=curSkin(W.id),gl=[];
@@ -1327,13 +1327,17 @@ WD.kriss={id:'kriss',n:'KRISS Vector',ads:1,d:50.1,r:.05,s:.03,mag:500,res:5000,
 GP.kriss={p:[[.07,.12,.38,0,0,-.2,0x1c1c1e],[.04,.02,.34,0,.07,-.2,0x111111],[.05,.06,.22,0,-.01,-.5,0x2a2a2d],[.03,.03,.1,0,0,-.65,0x111111],
  [.045,.2,.06,0,-.14,-.1,0x1a1a1a,.35],[.05,.16,.06,0,-.12,-.02,0x151515,.25],[.05,.07,.25,0,-.02,.2,0x222226],[.04,.04,.06,0,.095,-.2,0x222222]],mz:-.72,rh:-.02,lh:-.4};
 GP.vector=GP.kriss;
+// cheat pistol: 500 / 5000 bullets, 2 hits kill
+WD.cpist={id:'cpist',n:'Cheat Pistol',d:50.1,r:.06,s:.012,mag:500,res:5000,rt:1.6,kk:.01,k:1,hm:3};
+GP.cpist={p:[[.06,.09,.32,0,0,-.16,0x2a2a30],[.04,.04,.12,0,.01,-.34,0x111111],[.05,.13,.07,0,-.1,-.04,0x1a1a1a,.2],[.03,.03,.05,0,.06,-.02,0xff3030]],mz:-.42,rh:-.05,lh:-.08};
+SND.cpist={v:.8,f:(o,t)=>{nz(o,t,.05,{t:'bandpass',f0:2800,q:.8,g:.7});tn(o,t,.07,{w:'square',f0:480,f1:150,g:.25});tn(o,t,.08,{f0:170,f1:60,g:.6})}};
 SND.vector={v:.85,f:(o,t)=>{nz(o,t,.05,{t:'bandpass',f0:3400,q:.7,g:.8});tn(o,t,.05,{w:'square',f0:560,f1:170,g:.22});tn(o,t,.06,{f0:140,f1:55,g:.55})}};
 SND.kriss={v:.85,f:(o,t)=>{nz(o,t,.05,{t:'bandpass',f0:3400,q:.7,g:.8});tn(o,t,.05,{w:'square',f0:560,f1:170,g:.22});tn(o,t,.06,{f0:140,f1:55,g:.55})}};
 function cheatApply(){ // give / refill everything (also called at the start of every round while the cheat is ON)
- shield=KSHIELD;am.kriss={m:WD.kriss.mag,r:WD.kriss.res};cur=3;rl=0;scoped=false;setGun()}
+ shield=KSHIELD;am.kriss={m:WD.kriss.mag,r:WD.kriss.res};am.cpist={m:WD.cpist.mag,r:WD.cpist.res};cur=3;rl=0;scoped=false;setGun()}
 function setCheat(on){
  if(on&&!cheat){cheat=true;cheatApply();toast('⭐ ON')}
- else if(!on&&cheat){cheat=false;shield=0;delete am.kriss;cur=wm=='kn'?2:(inv.prim?1:0);rl=0;scoped=false;setGun();toast('⭐ OFF')}
+ else if(!on&&cheat){cheat=false;shield=0;delete am.kriss;delete am.cpist;cur=wm=='kn'?2:(inv.prim?1:0);rl=0;scoped=false;setGun();toast('⭐ OFF')}
  refCheat()}
 function refCheat(){$('chon').className=cheat?'on':'';$('choff').className=cheat?'':'on';$('chi').textContent=cheat?'ON':'OFF'}
 // secret: tap the ⚙ SETTINGS title 3 times quickly -> cheat panel (no visible button anywhere)
@@ -1381,7 +1385,7 @@ function restoreInv(){const c=prompt('Paste your backup code:');if(!c)return;let
 function showProfile(){try{$('pfn').textContent='👤 '+(myName||'Player');$('pfp').textContent='⭐ '+INV.pts+' points';
  $('pfw').innerHTML=IW.map(([id,n])=>{const o=(INV.own[id]||[]).length,e=INV.eq[id]?SKD[INV.eq[id]].n:'Default';return'<div>🔫 <b>'+n+'</b> · '+e+(o?' <span style="opacity:.7">('+o+' owned)</span>':'')+'</div>'}).join('');show('s15')}catch(e){alert('Profile error: '+e.message)}}
 function addPts(n){INV.pts+=n;sesPts+=n;saveInv()}
-const skKey=id=>id=='kriss'?'vector':id;
+const skKey=id=>id=='kriss'?'vector':id=='cpist'?'usp':id;
 function curSkin(id){const e=INV.eq[skKey(id)];return e?SKD[e]:null}
 function showInv(){try{renderInv();show('s14')}catch(e){alert('Inventory error: '+e.message)}}
 function renderInv(){
