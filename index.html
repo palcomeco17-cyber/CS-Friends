@@ -11,10 +11,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=18"></head><body>
+<link rel="stylesheet" href="style.css?v=19"></head><body>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
- <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="dnm" class="h"></div><div id="sco" class="h"></div>
+ <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="dnm" class="h"></div><div id="wps"></div><div id="sco" class="h"></div>
  <div id="jb" class="cc h"><div id="jk"></div></div>
  <div id="fb" class="cc h">🔫</div>
  <div id="sw" class="cc h">🔁</div>
@@ -148,6 +148,7 @@
  <div style="font-size:13px">Controls &amp; HUD: place the joystick, buttons, shop button, health, score and kill feed wherever you like.</div>
  <div class="r"><button id="bsfx" onclick="togSnd('sfx')">🔊 Sound: ON</button><button id="bmus" onclick="togSnd('mus')">🎵 Music: ON</button></div>
  <div class="r" style="font-size:13px"><label>🔊 <input id="vsfx" type="range" min="0" max="100" oninput="setVol('vs',this.value)" onchange="sfx('ak')"></label><label>🎵 <input id="vmus" type="range" min="0" max="100" oninput="setVol('vm',this.value)"></label></div>
+ <div class="r" style="font-size:13px"><label>🎯 Sensitivity <input id="vsens" type="range" min="20" max="250" value="100" oninput="setSens(this.value)"> <b id="vsl">1.00x</b></label></div>
  <button id="basc" onclick="togAutoSc()">🔭 Auto-scope when firing: ON</button>
  <button class="go" onclick="startEdit()">✏ Edit Controls</button>
  <button onclick="goLandscape()">🔄 Landscape</button>
@@ -164,6 +165,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=18"></script>
+<script src="script.js?v=19"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
