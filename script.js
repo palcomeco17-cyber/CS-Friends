@@ -6,9 +6,9 @@ const NK='csf_name',cleanName=v=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').
 let myName='',NM={}; // NM: key ('H' / 'P'+peerId) -> player name
 try{myName=cleanName(localStorage.getItem(NK))}catch(e){}
 $('ni').value=myName;
-function saveName(){const n=cleanName($('ni').value);
+function saveName(jn){const n=cleanName($('ni').value);
  if(!n){$('nerr').textContent='Please enter a name first';return}
- myName=n;$('nerr').textContent='';try{localStorage.setItem(NK,n)}catch(e){}show('s2')}
+ myName=n;$('nerr').textContent='';try{localStorage.setItem(NK,n)}catch(e){}if(!jn&&gmode=='br'&&brSq==1){isHost=true;NM={H:myName};hostStart()}else show('s2')}
 $('ni').addEventListener('keydown',e=>{if(e.key=='Enter')saveName()});
 const sendNames=()=>{if(typeof conns!='undefined')conns.forEach(c=>c.open&&c.send({t:'names',m:NM}))};
 const showLobbyNames=()=>{const t=Object.keys(NM).map(k=>NM[k]).join(' · ');['pl','pl2'].forEach(id=>{const L=$(id);if(L)L.textContent=t})};
@@ -455,7 +455,7 @@ function startGame(mi,df,md,w2){BR=false;FFA=false;brZ=null;wm=w2||'all';
 function hostStart(){NM.H=myName;sendNames();
  if(gmode=='br'||gmode=='ffa'){startBR();conns.forEach(c=>c.send({t:'start',br:1,ffa:gmode=='ffa'?1:0,diff,brN,wm}));return}
  startGame(map,diff,tm.slice(),wm);conns.forEach(c=>c.send({t:'start',map,diff,tm,wm}))}
-function openHero(){$('s7').classList.remove('h');$('cf').disabled=false;$('wt2').textContent=isHost?'⏱ 25s':'';renderHero()}
+function openHero(){$('s7').classList.remove('h');$('cf').disabled=false;$('cf').textContent=BR&&!FFA?'▶ PLAY':'✔ Confirm';$('wt2').textContent=isHost&&heroT<999?'⏱ '+heroT+'s':'';renderHero()}
 function showPv(){pv&&bg.remove(pv);pv=soldier(pickTeam,pickHero,{});pv.position.set(0,0,23.2)}
 function renderHero(){
  const hr=$('hr');hr.innerHTML='';$('ht').textContent='CHOOSE YOUR HERO · '+(pickTeam?'🔴 RED':'🔵 BLUE');
@@ -534,6 +534,7 @@ function exitGame(){if(!running)return;if(!confirm('🚪 Exit the game and go ba
  else try{hostConn&&hostConn.close()}catch(e){}
  setTimeout(()=>location.reload(),isHost?250:50)}
 function leaveRoom(){
+ clearInterval(lobTick);
  // Only before the game starts: close all connections and free the room code
  const hc=hostConn;hostConn=null;
  try{hc&&hc.close()}catch(e){}
@@ -543,15 +544,15 @@ function leaveRoom(){
  peer=null;
  $('js').textContent='';$('code').textContent='...';$('pc').textContent='0';$('pl').textContent='';
 }
-const roomCap=()=>gmode=='ffa'?19:gmode=='br'?15:tm[0]+tm[1]-1;
+const roomCap=()=>gmode=='ffa'?19:gmode=='br'?Math.max(1,brSq-1):tm[0]+tm[1]-1;
 function mkRoom(){
  isHost=true;NM={H:myName};showLobbyNames();show('s3');const code=Math.floor(1000+Math.random()*9000);$('code').textContent='...';
- $('mdl').textContent=gmode=='ffa'?'🔫 Rambol · '+brN+' players total (bots fill empty slots) · '+DF[diff].n+' bots · first to '+FFK+' kills = MVP':gmode=='br'?'🪂 Battle Royale · '+brN+' enemies · '+DF[diff].n+' (you + friends vs bots)':modeStr();$('l_cl').classList.toggle('h',gmode=='br'||gmode=='ffa');$('pc').textContent='0 / '+roomCap();
+ $('mdl').textContent=gmode=='ffa'?'🔫 Rambol · '+brN+' players total (bots fill empty slots) · '+DF[diff].n+' bots · first to '+FFK+' kills = MVP':gmode=='br'?'🪂 Battle Royale · '+brN+' enemies · '+DF[diff].n+' (you + friends vs bots)':modeStr();$('l_cl').classList.toggle('h',gmode=='br'||gmode=='ffa');$('pc').textContent='0 / '+roomCap();lobInit();
  try{peer=new Peer('csf'+code)}catch(e){$('code').textContent='No internet';return}
  peer.on('open',()=>$('code').textContent=code);
  peer.on('error',e=>$('code').textContent='Error: '+e.type+' (you can still Start vs bots)');
  peer.on('connection',c=>{
-  if(running||conns.length>=tm[0]+tm[1]-1){c.on('open',()=>c.close());return}
+  if(running||conns.length>=(gmode=='br'?roomCap():tm[0]+tm[1]-1)){c.on('open',()=>c.close());return}
   c.on('open',()=>{conns.push(c);rp[c.peer]={x:0,z:25,ry:0,hp:100,team:gmode=='br'||gmode=='ffa'?0:1,hero:0,ok:false};c.send({t:'gm',br:gmode=='br'||gmode=='ffa'?1:0});$('pc').textContent=conns.length+' / '+roomCap()});
   c.on('data',d=>{
    if(d.t=='p'&&rp[c.peer])Object.assign(rp[c.peer],{x:d.x,z:d.z,ry:d.ry,hp:d.hp,cr:d.cr,y:d.y||0,ar:d.ar||0});
@@ -793,14 +794,14 @@ const BR_TIME=900; // 15 minute match (zone phases below add up to 13:30, then 1
 const BRZ={r:[250,170,105,58,28,8],wait:[210,160,120,80,40],shr:[60,50,40,30,20],dps:[1.5,3,5,8,12]};
 const brLeft=()=>{const t=Math.max(0,Math.ceil(BR_TIME-(now-brT0)));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function startBR(guest){
- BR=true;FFA=gmode=='ffa';if(!FFA)gmode='br';if(guest){isHost=false;rp={}}else{isHost=true;for(const id in rp){rp[id].hp=100;rp[id].ok=false;rp[id].rdy=false;rp[id].team=0}}
+ clearInterval(lobTick);BR=true;FFA=gmode=='ffa';if(!FFA)gmode='br';if(guest){isHost=false;rp={}}else{isHost=true;for(const id in rp){rp[id].hp=100;rp[id].ok=false;rp[id].rdy=false;rp[id].team=0}}
  rm={};brN=brClamp(brN);brPts=[];spawnProt=0;ffaShop=0;ffaDT=0;
  map=BRI;round=1;score=[0,0];rend=false;$('rm').textContent='';lastHit={};dead={};dmgBy={};ST={};klog=[];kfeed=[];kfS='';scoped=false;$('kf').textContent='';
  tm=[1,brN];fill=true;loadMap(map);clearFx();rec=[];myKiller=null;dth=null;$('kc').classList.add('h');bots=[];pv=null;me={x:0,z:0,hp:100};yaw=0;pitch=0;myTeam=0;myHero=0;closeLog();
  brZ=null;brDeadT=0;brPlace=0;brMesh=null;brMesh2=null;DT.forEach(d=>bg.remove(d.m));DT=[];$('dnm').classList.add('h');brPlaced=false;gearKept=false;inv={prim:null,armor:false,money:5000};am={};
  ['s1','s2','s3','s4','s5','s11','s12'].forEach(x=>$(x).classList.add('h'));$('hud').classList.remove('h');
  CC.forEach(k=>$(k).classList.toggle('h',!touch));$('sh').classList.toggle('h',!FFA);setKnob();$('dd').textContent='';
- ph=1;buy=true;pickTeam=0;pickHero=0;confirmed=false;heroT=25;running=true;openHero();
+ ph=1;buy=true;pickTeam=0;pickHero=0;confirmed=false;heroT=(!guest&&brSq==1&&!conns.length)?9999:45;running=true;openHero();
 }
 // random free spot on the map that is at least minD metres away from everybody
 function brSpawn(minD){
@@ -1513,7 +1514,7 @@ function loop(t){
   {const W=wp();if((W.ads||W.sn)&&AUTOSC&&me.hp>0&&!buy&&ph!=1&&!fire&&pFire&&autoSc)scoped=false;if(!scoped)autoSc=false; // auto-scope: hold fire = x4 scope, release = back to normal (only if the scope was opened by firing)
    pFire=fire;if(scoped&&(!(W.sn||W.ads)||me.hp<=0||buy||ph==1))scoped=false;const tf=scoped?21.7:75+(me.sl?7:0);if(cam.fov!=tf){cam.fov=scoped||Math.abs(cam.fov-tf)<.1?tf:cam.fov+(tf-cam.fov)*Math.min(1,12*dt);cam.updateProjectionMatrix()}
    $('sco').classList.toggle('h',!scoped);$('cx').classList.toggle('h',scoped||!!dth);if(!editing)$('sp').classList.toggle('h',!(touch&&(W.sn||W.ads)))}
-  if(ph==1&&isHost){heroT-=dt;$('wt2').textContent=confirmed?'Waiting for others...':'⏱ '+Math.max(0,Math.ceil(heroT))+'s';if(heroT<=0)finalizeTeams()}
+  if(ph==1&&isHost){heroT-=dt;$('wt2').textContent=confirmed?'Waiting for others...':heroT>999?'':'⏱ '+Math.max(0,Math.ceil(heroT))+'s';if(heroT<=0)finalizeTeams()}
   if(ph==2&&isHost){buyT-=dt;$('wt').textContent='⏱ '+Math.max(0,Math.ceil(buyT))+'s';if(buyT<=0)endBuy()}
   else if(ph==2&&buy){buyT-=dt;$('wt').textContent='⏱ '+Math.max(0,Math.ceil(buyT))+'s'}
   if(ph==2&&buy&&!BR&&round>1&&$('s6').classList.contains('h'))$('rm').textContent='✅ Weapon ready · starting in '+Math.max(0,Math.ceil(buyT))+'s · tap 🛒 to change';
@@ -1666,3 +1667,22 @@ function sqPost(dt){
   if(q){const d=Math.hypot(q.x-me.x,q.z-me.z);m=d<SQ_R?(q.tag?'🏷 Reviving '+sqName(q.k)+' · '+pc(q)+'%':'❤ Healing '+sqName(q.k)+' · '+pc(q)+'%'):(q.tag?'🏷 '+sqName(q.k)+' dog tag · '+Math.round(d)+' m':'🩸 '+sqName(q.k)+' is down · '+Math.round(d)+' m')}}
  else if(me.dd){const q=N.find(x=>x.k=='H');m='🏷 You are down for good<br>'+(otherUp('H')?'A teammate can pick up your dog tag'+(q&&q.o.hl>0?' · '+pc(q)+'%':''):'')}
  if(m!==sqLast){sqLast=m;$('dnm').innerHTML=m;$('dnm').classList.toggle('h',!m)}}
+
+
+// ================= BR squad lobby (Duo / Squad) =================
+// Host creates a room -> friends join with the 4-digit code -> empty slots are filled with bots
+// (automatically after 45 s, or right away with the "Fill with bots" button) -> START BR -> pick character -> play.
+let lobT0=0,lobBots=false,lobTick=null;
+const LOB_WAIT=45;
+function lobFill(){lobBots=true;lobBrUi()}
+function lobInit(){clearInterval(lobTick);const sq=gmode=='br'&&brSq>1;
+ $('lwt').classList.toggle('h',!sq);
+ if(!sq){$('hs').classList.remove('h');$('hbot').classList.add('h');$('hs').textContent='▶ START';return}
+ lobT0=Date.now();lobBots=false;lobTick=setInterval(lobBrUi,500);lobBrUi()}
+function lobBrUi(){if(gmode!='br'||brSq<2)return;
+ const need=brSq-1,have=Math.min(need,conns.length),left=Math.max(0,LOB_WAIT-Math.floor((Date.now()-lobT0)/1000)),full=have>=need;
+ if(!full&&left<=0)lobBots=true;
+ const ready=full||lobBots,miss=need-have;
+ $('lwt').innerHTML=full?'✅ Squad complete · '+(have+1)+'/'+brSq+' players':ready?'🤖 '+miss+' bot'+(miss>1?'s':'')+' will take the empty slot'+(miss>1?'s':'')+' · '+(have+1)+'/'+brSq+' players':'⏳ Waiting for squad mates… '+(have+1)+'/'+brSq+'<br><small>Empty slots become bots in '+left+'s</small>';
+ $('hs').classList.toggle('h',!ready);$('hbot').classList.toggle('h',ready);
+ $('hs').textContent='▶ START BR'+(full?'':' ('+miss+' bot'+(miss>1?'s':'')+')')}

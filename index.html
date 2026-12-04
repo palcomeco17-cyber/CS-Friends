@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=17"></head><body>
+<link rel="stylesheet" href="style.css?v=18"></head><body>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
  <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="dnm" class="h"></div><div id="sco" class="h"></div>
@@ -57,6 +57,7 @@
  <input id="ni" placeholder="Your name" maxlength="12" autocomplete="off">
  <div id="nerr" style="font-size:13px;color:#f66;min-height:16px"></div>
  <button class="go" onclick="saveName()">Next ▶</button>
+ <button onclick="saveName(1)">🔑 Join a friend with a code</button>
  <button onclick="show('s1')">◀ Back</button></div>
 
 <div id="s2" class="m h"><h1>ROOM</h1>
@@ -83,7 +84,10 @@
  <div>Mode: <b id="mdl"></b> <span style="font-size:13px">(empty slots = bots if turned ON)</span></div>
  <div id="l_cl"><div>Your team:</div><div class="r" id="lt"></div>
  <div>Enemy difficulty:</div><div class="r" id="dfs"></div></div>
- <button class="go" onclick="hostStart()">▶ START</button>
+ <div id="lwt" class="h" style="font-size:15px;color:#fd0;font-weight:bold;text-align:center"></div>
+ <div style="font-size:12px;opacity:.8;max-width:360px">Friends: pick any mode, tap Next, then <b>Join with code</b> and type the code above.</div>
+ <button class="go" id="hs" onclick="hostStart()">▶ START</button>
+ <button id="hbot" class="h" onclick="lobFill()">🤖 Fill empty slots with bots now</button>
  <button onclick="leaveRoom();show(gmode=='br'||gmode=='ffa'?'s2':'s5')">◀ Back</button></div>
 
 <div id="s12" class="m h"><h1>LOBBY</h1>
@@ -160,6 +164,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=17"></script>
+<script src="script.js?v=18"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
