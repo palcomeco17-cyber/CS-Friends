@@ -151,6 +151,12 @@ function makeBR(){
  for(let i=0;i<40;i++){const x=ri(-R+10,R-10),z=ri(-R+10,R-10),l=ri(4,8),a=rnd()<.5;if(!ok(x,z,l*.6))continue;used.push([x,z,l*.6]);w.push([x,z,a?l:.6,a?.6:l,1.3,0,0x8d8a80])} // low cover walls
  for(let i=0;i<80;i++){const x=ri(-R+8,R-8),z=ri(-R+8,R-8);if(!ok(x,z,2.4))continue;used.push([x,z,2.4]);w.push([x,z,.7,.7,3.2,0,0x5a3d22],[x,z,4,4,2.4,3.2,0x2f6b34])} // trees
  for(let i=0;i<50;i++){const x=ri(-R+15,R-15),z=ri(-R+15,R-15);if(!ok(x,z,2))continue;PK.push({x,y:0,z,k:rnd()<.6?'med':'arm'})} // loot on the ground
+ // extra loot: bags (Lv1 low floors/ground, Lv2 mid floors, Lv3 high floors + rooftop), ammo packs, grenades
+ {let ls=991;const lr=()=>(ls=(ls*1664525+1013904223)>>>0)/4294967296,lri=(a,b)=>a+lr()*(b-a);
+  BLD.forEach(B=>{for(let n=0;n<=B.N;n++){const f=n/B.N,roof=n==B.N,at=()=>roof?[B.cx+(lr()<.5?-1:1)*lri(5,B.hx-3),B.cz+lri(-B.hz+4,B.hz-4)]:[B.cx+(lr()<.5?-1:1)*lri(3.8,B.cw-1),B.cz+lri(-B.hz+6,B.hz-6)],add=k=>{const q=at();PK.push({x:q[0],y:4*n,z:q[1],k})};
+   if(roof){add('bag3');add('ammo');add('gren')}
+   else{if(lr()<.45)add(f<.34?'bag1':f<.67?(lr()<.6?'bag2':'bag1'):(lr()<.5?'bag3':'bag2'));if(lr()<.55)add('ammo');if(lr()<.3)add('gren')}}});
+  for(let i=0;i<50;i++){const x=lri(-R+15,R-15),z=lri(-R+15,R-15);if(!ok(x,z,2))continue;const r=lr();PK.push({x,y:0,z,k:r<.34?'bag1':r<.72?'ammo':'gren'})}}
  return{n:'Battle Royale 🪂',br:1,R,sky:0x9cc8ee,fl:0x6f9a58,wc:0x8a7a64,ow:0x3a3f44,fc:0x8a8a90,f:FL,w,bld:BLD.slice(),pk:PK,zip:ZIP}}
 MAPS.push(makeBR());
 // Heroes (streetwear-tactical squad). jc=jacket pc=pants bc=boots it=inner top sk=skin hr=hair hs=hair style ac=accessory ar=sci-fi armor
@@ -530,7 +536,7 @@ function leaveRoom(){
 const roomCap=()=>gmode=='ffa'?19:gmode=='br'?15:tm[0]+tm[1]-1;
 function mkRoom(){
  isHost=true;NM={H:myName};showLobbyNames();show('s3');const code=Math.floor(1000+Math.random()*9000);$('code').textContent='...';
- $('md').textContent=gmode=='ffa'?'🔫 Rambol · '+brN+' players total (bots fill empty slots) · '+DF[diff].n+' bots · first to '+FFK+' kills = MVP':gmode=='br'?'🪂 Battle Royale · '+brN+' enemies · '+DF[diff].n+' (you + friends vs bots)':modeStr();$('l_cl').classList.toggle('h',gmode=='br'||gmode=='ffa');$('pc').textContent='0 / '+roomCap();
+ $('mdl').textContent=gmode=='ffa'?'🔫 Rambol · '+brN+' players total (bots fill empty slots) · '+DF[diff].n+' bots · first to '+FFK+' kills = MVP':gmode=='br'?'🪂 Battle Royale · '+brN+' enemies · '+DF[diff].n+' (you + friends vs bots)':modeStr();$('l_cl').classList.toggle('h',gmode=='br'||gmode=='ffa');$('pc').textContent='0 / '+roomCap();
  try{peer=new Peer('csf'+code)}catch(e){$('code').textContent='No internet';return}
  peer.on('open',()=>$('code').textContent=code);
  peer.on('error',e=>$('code').textContent='Error: '+e.type+' (you can still Start vs bots)');
@@ -541,7 +547,7 @@ function mkRoom(){
    if(d.t=='p'&&rp[c.peer])Object.assign(rp[c.peer],{x:d.x,z:d.z,ry:d.ry,hp:d.hp,cr:d.cr,y:d.y||0,ar:d.ar||0});
    else if(d.t=='sstart'&&rp[c.peer])svStart(rp[c.peer].team,c.peer);
    else if(d.t=='svote'&&rp[c.peer])svVote(rp[c.peer].team,c.peer,d.v);
-   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh')fxRecv(d,c);
+   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp')fxRecv(d,c);
    else if(d.t=='name'){const n=cleanName(d.n);if(n&&rp[c.peer]){NM['P'+c.peer]=n;showLobbyNames();sendNames()}}
    else if(d.t=='rdy'&&rp[c.peer]){rp[c.peer].rdy=true;checkGo()}
    else if(d.t=='pick'&&rp[c.peer]){Object.assign(rp[c.peer],{team:d.team,hero:d.hero,ok:true});checkPicks()}
@@ -571,7 +577,7 @@ function joinRoom(){
    else if(d.t=='kill')addKill(d.k,d.v,d.w,d.r,d.as);
    else if(d.t=='sv')svUi(d);
    else if(d.t=='svr')toast(d.m);
-   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh')fxRecv(d,null);
+   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp')fxRecv(d,null);
    else if(d.t=='s'&&running){
     if(bots.length!=d.b.length){bots.forEach(b=>bg.remove(b.m));bots=d.b.map((s,i)=>{const b=mkBot(i,s[0],s[1],s[4],s[5]);if(BR&&s[8]!=null&&s[8]!=s[4]){bg.remove(b.m);b.mt=s[8];b.m=soldier(s[8],s[5],{i})}return b})}
     if(d.z&&brZ){const z=d.z;Object.assign(brZ,{cx:z[0],cz:z[1],r:z[2],nx:z[3],nz:z[4],nr:z[5],st:z[6],t:z[7],i:z[8]})}
@@ -920,6 +926,7 @@ function brBots(dt){
    else if(bd<8&&!sn){[dx,dz]=nv(b.x-t.x,b.z-t.z);sp*=.8}
    else{if(b.sT<=0){b.sT=1+Math.random()*1.8;b.sx=-b.sx}const v=nv(t.x-b.x,t.z-b.z);dx=-v[1]*b.sx;dz=v[0]*b.sx;sp*=.7}
   }else if(b.lm&&now-b.lm.t<8){[dx,dz]=nv(b.lm.x-b.x,b.lm.z-b.z);if(Math.hypot(b.lm.x-b.x,b.lm.z-b.z)<3)b.lm=null}
+  else if(botLoot(b,dt)){[dx,dz]=b.cm;sp*=.95}
   else if(bClimb(b,dt)){[dx,dz]=b.cm;sp*=.95}
   else{
    if(!b.pg||Math.hypot(b.pg[0]-b.x,b.pg[1]-b.z)<3||b.pgt<=0){
@@ -932,6 +939,7 @@ function brBots(dt){
   if(b.stk>0){b.stk-=dt;const ox=dx,oz=dz;dx=-oz*b.sx2;dz=ox*b.sx2}
   if(dx||dz){b.x+=dx*sp*dt;b.z+=dz*sp*dt;col(b,.5)}
   {b.vy=(b.vy||0)-14*dt;if(b.vy<-7)b.vy=-3.2;b.y=(b.y||0)+b.vy*dt;const g0=gh(b.x,b.z,b.y,false);if(b.y<=g0){b.y=g0;b.vy=0}} // stairs, floors, drops
+  botGrab(b);
   if(t)b.ry=Math.atan2(t.x-b.x,t.z-b.z);else if(dx||dz)b.ry=Math.atan2(dx,dz);
   // --- shoot ---
   if(t&&b.rc<=0&&b.cd<=0&&bd<(wm=='kn'?2.8:Math.min(VR,wm=='sn'?90:60))){
@@ -949,7 +957,7 @@ function brBots(dt){
 // ---------- weapons & shop ----------
 const wp=()=>cur==3&&cheat?WD.kriss:cur==4&&cheat?WD.cpist:cur==2?WD.knife:cur==1&&inv.prim?WD[inv.prim]:WD[myTeam?'glock':'usp'];
 const WA=()=>am[wp().id]||(am[wp().id]={m:wp().mag,r:wp().res});
-function reload(){const W=wp(),a=WA();if(rl>0||a.r<=0||a.m>=W.mag)return;rl=W.rt;scoped=false;sfx('reload')}
+function reload(){const W=wp(),a=WA();if(rl>0||a.m>=W.mag)return;if(a.r<=0){if(BR&&!W.knife&&(me.ap||0)>0){me.ap--;a.r=W.res;toast('🔫 Ammo pack used',1.2)}else return}rl=W.rt;scoped=false;sfx('reload')}
 function setCur(c){if(c==3||c==4){if(!cheat)return}else if(wm=='kn')c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
 const swap=()=>{const o=(wm=='kn'?[2]:(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3,4]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
 function setGun(){
@@ -1033,6 +1041,7 @@ function fxRecv(d,from){
  if(d.t=='exp')addBoom(d.x,d.y,d.z);else if(d.t=='smk')addSmoke(d.x,d.y,d.z);
  else if(d.t=='shot'){const q=rp[d.id];if(q)sfx(d.w,q.x,q.z)}
  else if(d.t=='bsh')sfx(d.k,d.x,d.z);
+ else if(d.t=='lp'){const p=d.ad?AD[d.i]:PU[d.i];if(p){if(d.ad)p.got=1;else p.on=0;if(p.m)p.m.visible=false}}
  else{sfx('gl',d.x,d.z);const m=new T.Mesh(prjGeo,mat(0x222222));m.position.set(d.x,d.y,d.z);bg.add(m);prj.push({type:'gl',m,v:new T.Vector3(d.vx,d.vy,d.vz),g:d.g,t:4,vis:1})} // visual only
  if(isHost)conns.forEach(c=>c!==from&&c.open&&c.send(d))}
 const dmgAt=(p,x,y,z,D)=>{const d=Math.hypot(x-p.x,y-p.y,z-p.z);return d>=6||!los(p,new T.Vector3(x,y,z))?0:Math.round(D*(1-d/6))};
@@ -1186,13 +1195,20 @@ const ctxA=()=>{if(!BR||!running||me.hp<=0||buy)return null;if(me.pl)return'jump
 function chute(){const a=ctxA();if(a=='jump'){me.pl=0;me.vy=0;me.top=me.y}else if(a=='chute')me.chute=true;else if(a=='zip')me.zp={z:zipNear(),t:0};else if(a=='let'){me.zp=null;me.vy=0}}
 function toast(t,d){xtT=now+(d||2.5);const e=$('xt');if(e.textContent!=t)e.textContent=t;e.classList.remove('h')}
 function useMed(){if(BR&&running&&me.hp>0&&(me.med||0)>0&&me.hp<100){me.med--;me.hp=Math.min(100,me.hp+50);toast('💊 +50 HP',1.2)}}
-function take(k){
- if(k=='med'){me.med=Math.min(5,(me.med||0)+1);toast('💊 Medkit +1 · pislita ang 💊 (X) aron mag-heal',2)}
- else if(k=='arm'){inv.armor=2;toast('🦺 Heavy Armor!',2)}
- else if(k=='sup'){me.med=Math.min(5,(me.med||0)+2);inv.armor=2;inv.gl=Math.max(inv.gl||0,3);toast('🎁 SUPPLY: 2 medkit + heavy armor + 3 grenades',2.5)}
- else{me.hp=100;me.med=5;inv.armor=2;inv.gl=Math.max(inv.gl||0,5);toast('📦 AIRDROP: full HP + heavy armor + 5 medkit!',3)}}
-function mkPickup(x,y,z,k){const s=k=='drop'?1.2:.55,m=new T.Mesh(new T.BoxGeometry(s,s,s),new T.MeshBasicMaterial({color:{med:0x33dd66,arm:0x3399ff,sup:0xffcc22,drop:0xff8800}[k]}));m.position.set(x,y+.7,z);bg.add(m);return{x,y,z,k,m,on:1}}
-function mkExtras(){PU=[];AD=[];adN=0;PLN=null;me.med=0;me.pl=0;me.zp=null;me.chute=false;me.fell=null;
+// ---- BAG: Lv0 3 slots, Lv1 6, Lv2 10, Lv3 15. Medkit = 1 slot, grenade = 1 slot, ammo pack = 1 slot ----
+const BAG=[{n:'No bag',cap:3},{n:'Bag Lv1',cap:6},{n:'Bag Lv2',cap:10},{n:'Bag Lv3',cap:15}];
+const bagCap=()=>BAG[me.bag||0].cap,bagUsed=()=>(me.med||0)+(inv.gl||0)+(inv.sm||0)+(me.ap||0);
+function addItem(k,n){let g=0;for(let i=0;i<n;i++){if(bagUsed()>=bagCap())break;if(k=='med')me.med=(me.med||0)+1;else if(k=='gl')inv.gl=(inv.gl||0)+1;else me.ap=(me.ap||0)+1;g++}return g}
+function take(k){ // returns true when the item was taken (full bag leaves it on the floor)
+ if(k.length==4&&k.slice(0,3)=='bag'){const L=+k[3],c=me.bag||0;if(L>c){me.bag=L;toast('🎒 '+BAG[L].n+' · '+BAG[L].cap+' slots ('+bagUsed()+'/'+BAG[L].cap+')',2.4);return true}toast('🎒 Naa na ka\'y '+BAG[c].n+' (parehas o mas maayo)',1.6);return false}
+ if(k=='arm'){inv.armor=2;toast('🦺 Heavy Armor!',2);return true}
+ if(k=='med'||k=='ammo'||k=='gren'){const g=addItem(k=='med'?'med':k=='gren'?'gl':'ap',k=='gren'?2:1);
+  if(!g){toast('🎒 Puno ang bag '+bagUsed()+'/'+bagCap()+' · gamita ang 💊 o pangita ug mas dako nga bag',2.4);return false}
+  toast(k=='med'?'💊 Medkit +1 · pislita ang 💊 (X) aron mag-heal':k=='ammo'?'🔫 Ammo pack +1 (auto-reload kung wala nay reserve)':'💣 Grenade +'+g,2);return true}
+ if(k=='sup'){me.bag=Math.max(me.bag||0,2);addItem('med',2);addItem('gl',3);inv.armor=2;toast('🎁 SUPPLY: '+BAG[me.bag].n+' + 2 medkit + heavy armor + grenades',2.6);return true}
+ me.bag=3;me.hp=100;inv.armor=2;addItem('med',5);addItem('gl',5);addItem('ap',2);toast('📦 AIRDROP: Bag Lv3 + full HP + heavy armor + 5 medkit!',3);return true}
+function mkPickup(x,y,z,k){const bg_=k[0]=='b'&&k.length==4,s=k=='drop'?1.2:bg_?.8:.55,m=new T.Mesh(new T.BoxGeometry(s,s,s),new T.MeshBasicMaterial({color:{med:0x33dd66,arm:0x3399ff,sup:0xffcc22,drop:0xff8800,bag1:0xdddddd,bag2:0xb060ff,bag3:0xff3355,ammo:0xc8a060,gren:0x99bb22}[k]}));m.position.set(x,y+.7,z);bg.add(m);return{x,y,z,k,m,on:1}}
+function mkExtras(){PU=[];AD=[];adN=0;PLN=null;me.med=0;me.bag=0;me.ap=0;me.pl=0;me.zp=null;me.chute=false;me.fell=null;
  ((MAPS[map]&&MAPS[map].pk)||[]).forEach(p=>PU.push(mkPickup(p.x,p.y,p.z,p.k)));
  if(!FFA){me.pl=1;me.top=PLH;const g=new T.Group(),mt=c=>new T.MeshLambertMaterial({color:c}),f=new T.Mesh(new T.BoxGeometry(3,3,20),mt(0xcfd3d8)),w=new T.Mesh(new T.BoxGeometry(26,.5,5),mt(0x9aa0a8)),t=new T.Mesh(new T.BoxGeometry(8,.5,3),mt(0x9aa0a8));
   w.position.z=1;t.position.set(0,1.5,-9);g.add(f,w,t);bg.add(g);PLN=g}}
@@ -1209,9 +1225,9 @@ function brExtras(dt){
  if(PLN){const q=planeAt(t);PLN.position.set(q[0],PLH,q[1]);PLN.rotation.y=Math.atan2(PB[0]-PA[0],PB[1]-PA[1]);PLN.visible=t<PLT+4;
   if(me.pl){me.x=q[0];me.z=q[1];me.y=PLH;me.vy=0;fire=false;if(t>=PLT)me.pl=0;else toast('✈ Pislita ang JUMP · '+Math.ceil(PLT-t)+'s',.3)}}
  if(inAir()&&!me.chute&&(me.y||0)-gh(me.x,me.z,me.y||0)<70)toast('🪂 PISLITA ANG PARACHUTE!',.3);
- if(!FFA&&brZ&&adN<5&&t>=45+60*adN){const q=((adN+1)*2654435761)>>>0,x=((q%1000)/1000*2-1)*BRR*.6,z=(((q>>>10)%1000)/1000*2-1)*BRR*.6;AD.push({x,z,y:130,m:mkPickup(x,130,z,'drop').m});adN++;toast('📦 AIRDROP! Tan-awa ang yellow square sa minimap',3)}
- for(const a of AD){if(a.got)continue;if(a.y>0){a.y=Math.max(0,a.y-6*dt);a.m.position.y=a.y+.7}else if(!me.pl&&me.hp>0&&Math.hypot(me.x-a.x,me.z-a.z)<2.4&&Math.abs(me.y||0)<2.5){a.got=1;a.m.visible=false;take('drop')}}
- for(const p of PU){if(!p.on)continue;p.m.rotation.y+=dt*1.5;if(!me.pl&&me.hp>0&&Math.abs((me.y||0)-p.y)<2.2&&Math.hypot(me.x-p.x,me.z-p.z)<1.6){p.on=0;p.m.visible=false;take(p.k)}}
+ if(!FFA&&brZ&&adN<5&&t>=45+60*adN){const q=((adN+1)*2654435761)>>>0,x=((q%1000)/1000*2-1)*BRR*.6,z=(((q>>>10)%1000)/1000*2-1)*BRR*.6;AD.push({x,z,y:130,ad:1,m:mkPickup(x,130,z,'drop').m});adN++;toast('📦 AIRDROP! Tan-awa ang yellow square sa minimap',3)}
+ AD.forEach((a,i)=>{if(a.got)return;if(a.y>0){a.y=Math.max(0,a.y-6*dt);a.m.position.y=a.y+.7}else if(!me.pl&&me.hp>0&&Math.hypot(me.x-a.x,me.z-a.z)<2.4&&Math.abs(me.y||0)<2.5){a.got=1;a.m.visible=false;take('drop');fxSend({t:'lp',i,ad:1})}});
+ PU.forEach((p,i)=>{if(!p.on)return;p.m.rotation.y+=dt*1.5;if(!me.pl&&me.hp>0&&Math.abs((me.y||0)-p.y)<2.2&&Math.hypot(me.x-p.x,me.z-p.z)<1.6&&take(p.k)){p.on=0;p.m.visible=false;fxSend({t:'lp',i})}});
  if(now-mmT>.1){mmT=now;drawMM()}}
 function drawMM(){const c=$('mm'),g=c.getContext('2d'),S=120,R=BRR,k=S/(2*R),X=x=>(x+R)*k,Y=z=>(z+R)*k,M=MAPS[map]||{};
  g.clearRect(0,0,S,S);g.fillStyle='rgba(40,80,40,.7)';g.fillRect(0,0,S,S);
@@ -1225,11 +1241,42 @@ function drawMM(){const c=$('mm'),g=c.getContext('2d'),S=120,R=BRR,k=S/(2*R),X=x
  g.save();g.translate(X(me.x),Y(me.z));g.rotate(-yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.moveTo(0,-5);g.lineTo(4,4);g.lineTo(-4,4);g.closePath();g.fill();g.stroke();g.restore();
  let lb='Outside';for(const B of M.bld||[])if(Math.abs(me.x-B.cx)<B.hx&&Math.abs(me.z-B.cz)<B.hz){const y=me.y||0;lb=y>=B.N*4-.6?'🏢 ROOF':'🏢 Floor '+(Math.min(B.N,Math.floor((y+.3)/4)+1))+'/'+B.N;break}
  if(me.pl)lb='✈ Plane';else if((me.y||0)>12&&lb=='Outside')lb='🪂 '+Math.round(me.y)+'m';
- g.fillStyle='rgba(0,0,0,.65)';g.fillRect(0,S-15,S,15);g.fillStyle='#fff';g.font='bold 11px system-ui,sans-serif';g.fillText(lb,4,S-4)}
+ g.fillStyle='rgba(0,0,0,.65)';g.fillRect(0,S-15,S,15);g.fillStyle='#fff';g.font='bold 11px system-ui,sans-serif';g.fillText(lb,4,S-4);
+ g.fillStyle='rgba(0,0,0,.65)';g.fillRect(0,0,S,14);g.fillStyle=['#ccc','#eee','#c9f','#f67'][me.bag||0];g.font='bold 10px system-ui,sans-serif';g.fillText('🎒 '+BAG[me.bag||0].n+' '+bagUsed()+'/'+bagCap()+'  💊'+(me.med||0)+' 🔫'+(me.ap||0),3,10.5)}
 // ---- bots: parachute from the plane, climb the stairs, roam the floors, come back down ----
 function botLand(){const Bs=(MAPS[map]&&MAPS[map].bld)||[];if(Math.random()<.4&&Bs.length){const B=Bs[Math.floor(Math.random()*Bs.length)];return[B.cx+(Math.random()*2-1)*(B.hx-4),B.cz+(Math.random()*2-1)*(B.hz-4)]}const p=brSpawn(15);return[p[0],p[1]]}
 function botAir(b,dt){const L=b.ld,dx=L[0]-b.x,dz=L[1]-b.z,d=Math.hypot(dx,dz);if(d>1.5){const v=Math.min(d/dt,b.y>30?16:8);b.x+=dx/d*v*dt;b.z+=dz/d*v*dt}
  b.vy=b.y>30?-11:-4.5;b.y+=b.vy*dt;const g=gh(b.x,b.z,b.y,false);if(b.y<=g+.05){b.y=g;b.vy=0;b.air=0;b.cs=0}b.ry=Math.atan2(L[0]-b.x,L[1]-b.z)}
+
+// ---- bots hunt for loot: medkit when hurt, armor, supply crates and airdrops (upper floors via the stairs) ----
+const botWants=(b,p)=>p.k=='med'?b.hp<92:p.k=='arm'?!b.ar:(p.k=='sup'||p.k=='drop');
+function botGrab(b){
+ for(let i=0;i<PU.length;i++){const p=PU[i];if(!p.on||!botWants(b,p))continue;
+  if(Math.abs((b.y||0)-p.y)<2.2&&Math.hypot(p.x-b.x,p.z-b.z)<1.7){
+   if(p.k=='med')b.hp=Math.min(100,b.hp+50);else if(p.k=='arm'){b.ar=1;b.hp=Math.min(100,b.hp+25)}else{b.ar=1;b.hp=Math.min(100,b.hp+60)}
+   p.on=0;p.m.visible=false;fxSend({t:'lp',i});if(b.lt===p)b.lt=null;return}}
+ for(let i=0;i<AD.length;i++){const a=AD[i];if(a.got||a.y>0)continue;
+  if(Math.abs(b.y||0)<2.5&&Math.hypot(a.x-b.x,a.z-b.z)<2.6){a.got=1;a.m.visible=false;b.hp=100;b.ar=1;fxSend({t:'lp',i,ad:1});if(b.lt===a)b.lt=null;return}}}
+function botLoot(b,dt){
+ if(b.cs&&b.cs!=3)return false; // busy walking the stairs
+ if(b.lt&&!(b.lt.ad?(!b.lt.got&&b.lt.y<=0):b.lt.on))b.lt=null;
+ b.llt=(b.llt==null?Math.random()*5:b.llt)-dt;
+ if(!b.lt){
+  if(b.llt>0)return false;b.llt=2.5+Math.random()*3;
+  let best=null,bs=1e9;const y0=b.y||0,roam=b.cs==3;
+  const cons=p=>{const d=Math.hypot(p.x-b.x,p.z-b.z);if(d>(roam?45:100))return;if(roam&&Math.abs(p.y-y0)>2.5)return;
+   const w=p.k=='drop'?.3:(p.k=='med'&&b.hp<75?.45:(p.k=='arm'&&!b.ar?.6:(p.k=='sup'?.5:1.3))),sc=d*w+(p.y>1&&!roam?30+p.y*1.5:0);if(sc<bs){bs=sc;best=p}};
+  for(const p of PU)if(p.on&&botWants(b,p))cons(p);
+  for(const a of AD)if(!a.got&&a.y<=0)cons(a);
+  if(!best||Math.random()<.15)return false;b.lt=best;b.ltt=0}
+ const p=b.lt;b.ltt=(b.ltt||0)+dt;if(b.ltt>70){b.lt=null;return false}
+ if(b.cs==3&&Math.abs(p.y-(b.y||0))>2.5){b.lt=null;return false}
+ if(p.y>1&&b.cs!=3){ // loot is upstairs: use the building stairs
+  let B=null;for(const q of(MAPS[map]&&MAPS[map].bld)||[])if(Math.abs(p.x-q.cx)<q.hx&&Math.abs(p.z-q.cz)<q.hz)B=q;
+  if(!B){b.lt=null;return false}
+  if(!b.cs||b.bd!==B){b.bd=B;b.fl=Math.max(1,Math.round(p.y/4));b.cs=1;b.cst=0;b.clt=12+Math.random()*20}
+  return bClimb(b,dt)}
+ const l=Math.hypot(p.x-b.x,p.z-b.z)||1;b.cm=[(p.x-b.x)/l,(p.z-b.z)/l];return true}
 function bClimb(b,dt){
  if(!b.cs){b.clt=(b.clt==null?Math.random()*8:b.clt)-dt;if(b.clt>0)return false;b.clt=12+Math.random()*25;
   let best=null,bd=1e9;for(const B of(MAPS[map]&&MAPS[map].bld)||[]){const d=Math.hypot(B.cx-b.x,B.cz-b.z);if(d<bd){bd=d;best=B}}
