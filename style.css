@@ -97,3 +97,8 @@ button.dg{border-color:#c33;background:#3a0f0f}
 #md{position:fixed;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
 #mm{position:fixed;left:8px;top:56px;width:120px;height:120px;border:2px solid #fff9;border-radius:8px;pointer-events:none;background:#0006}
 #xt{position:fixed;top:24%;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:14px;background:#000a;color:#fff;font:bold 15px system-ui,sans-serif;text-align:center;z-index:9;pointer-events:none;max-width:80vw}
+
+/* Battle Royale: weapon swap prompt */
+#wsw{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);background:#000d;border:2px solid #4aa3ff;border-radius:12px;padding:8px 12px;text-align:center;font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:center;max-width:90vw;pointer-events:none;z-index:6}
+#wsw .r{display:flex;gap:8px;justify-content:center}
+#wsw button{pointer-events:auto;padding:10px 20px;font-size:16px}
