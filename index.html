@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=20"></head><body>
+<link rel="stylesheet" href="style.css?v=22"></head><body>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
  <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="dnm" class="h"></div><div id="wps"></div><div id="sco" class="h"></div>
@@ -43,7 +43,7 @@
 <div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="window.showProfile?showProfile():location.reload()">👤 Profile</button></div>
  <h1>COUNTERSTRIKE<br>WITH FRIENDS</h1>
  <div>Game Mode</div><div class="r" id="gm"></div>
- <div>Choose Weapon Mode</div><div class="r" id="wmd"></div>
+ <div id="wmt">Choose Weapon Mode</div><div class="r" id="wmd"></div>
  <div id="mapt">Choose Map</div><div class="r" id="maps"></div>
  <div id="brt" class="h">How many enemies? (1 - 50)</div>
  <input id="brn" class="h" type="number" min="1" max="99" value="20" inputmode="numeric" style="width:110px;text-align:center">
@@ -96,6 +96,18 @@
  <div id="g_cl"><div>Your team:</div><div class="r" id="lt2"></div>
  <div style="font-size:11px;opacity:.7">If a team is full, you will be moved to the other one.</div></div>
  <button onclick="leaveRoom();show('s2')">◀ Back</button></div>
+
+<div id="s17" class="m h" style="background:none;pointer-events:none;justify-content:flex-start;align-items:flex-start">
+ <div id="llab" style="position:absolute;inset:0;pointer-events:none"></div>
+ <div style="background:#000b;padding:8px 14px;border-radius:12px;pointer-events:auto;z-index:2;text-align:left;max-width:60%"><b>🪂 BATTLE ROYALE</b><br><span id="lst" style="font-size:13px"></span>
+  <div id="lcw" class="h" style="font-size:14px;margin-top:4px">Room code: <b id="lcode" style="color:#f90;font-size:24px">...</b><br><small>Friends: Join with this code</small></div></div>
+ <div style="position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:auto;width:150px;z-index:2">
+  <button class="go" id="lgo" onclick="lobStart()" disabled>▶ START</button>
+  <button id="lrdy" class="go" onclick="lobReady()">✅ READY</button>
+  <button id="ladd" onclick="lobAdd()">➕ Add friend (code)</button>
+  <button onclick="lobLeave()">◀ Back</button></div>
+ <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#000b;padding:6px 12px;border-radius:12px;pointer-events:auto;display:flex;gap:10px;align-items:center;z-index:2"><button onclick="lobHeroSw(-1)">◀</button><b id="lhn"></b><button onclick="lobHeroSw(1)">▶</button></div>
+</div>
 
 <div id="s4" class="m h"><h1 id="ov"></h1>
  <div id="mv4" style="font-size:16px;color:#fd0;font-weight:bold"></div>
@@ -170,6 +182,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=20"></script>
+<script src="script.js?v=22"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
