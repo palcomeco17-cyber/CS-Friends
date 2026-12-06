@@ -92,13 +92,22 @@ const MAPS=[
 // share=team callouts, jmin/jrng=bunny-hop, str=strafe change, sn=sniper chance, gl/sm=grenade/smoke pcs,
 // ucd=utility cooldown, err=grenade aim error (m), snCd/snD=sniper cooldown/damage
 const DF={
- normal:{n:'Normal',spd:2.6,acc:.32,dmg:6,rate:1.2,react:.8,vis:38,hear:10,mem:6},
- hard:{n:'Hard',spd:3.9,acc:.55,dmg:8,rate:.85,react:.4,vis:60,hear:26,mem:14,
+ normal:{n:'Normal',spd:2.6,acc:.32,dmg:6,rate:1.2,react:.8,vis:38,hear:10,mem:6,pk:0,al:.3,se:28},
+ hard:{n:'Hard',spd:3.9,acc:.55,dmg:8,rate:.85,react:.4,vis:60,hear:26,mem:14,pk:1.3,al:.55,se:16,
   sk:{share:1,jmin:2,jrng:3,str:1.6,sn:.15,gl:1,sm:1,ucd:9,err:3,snCd:2.6,snD:55,sl:.8,slv:2.2}},
- super:{n:'Super Hard',spd:5.2,acc:.88,dmg:11,rate:.42,react:.1,vis:90,hear:60,mem:30,sense:1,
+ super:{n:'Super Hard',spd:5.2,acc:.88,dmg:11,rate:.42,react:.1,vis:90,hear:60,mem:30,sense:1,pk:2,al:.8,se:7,
   sk:{share:1,jmin:.25,jrng:.6,str:.9,sn:.3,gl:2,sm:2,ucd:4,err:1.2,snCd:1.3,snD:90,sl:2,slv:2.7}},
- extreme:{n:'💀 Extreme',ex:1,spd:6.4,acc:.97,dmg:15,rate:.3,react:.04,vis:200,hear:200,mem:60,sense:1, // cheat-1 bot: KRISS-fast, 200 shield, ESP (sees through walls), shoots through walls, hunts the players
+ extreme:{n:'💀 Extreme',ex:1,spd:6.4,acc:.97,dmg:15,rate:.3,react:.04,vis:200,hear:200,mem:60,sense:1,pk:3.4,al:1,se:1.2, // cheat-1 bot: KRISS-fast, 200 shield, ESP (sees through walls), shoots through walls, hunts the players
   sk:{share:1,jmin:.2,jrng:.5,str:.8,sn:0,gl:3,sm:3,ucd:2.5,err:.6,snCd:.9,snD:100,sl:2.4,slv:3}}};
+// Bot parkour: if a crate / ledge / roof is in front of the bot and low enough for its difficulty (D.pk metres), it jumps up on it like a player.
+// normal bots never do this, extreme bots can chain jumps up crates and ledges onto building roofs.
+function botParkour(b,dx,dz,D,dt){
+ if(!D.pk||(!dx&&!dz)||b.vy>.5)return;
+ b.pkt=(b.pkt||0)-dt;if(b.pkt>0)return;b.pkt=.12;
+ const y=b.y||0;if(y>gh(b.x,b.z,y,false)+.1)return;
+ const l=Math.hypot(dx,dz)||1,ax=b.x+dx/l*.95,az=b.z+dz/l*.95;let top=-1;
+ for(const s of solids){if(Math.abs(ax-s.x)>s.w/2+.35||Math.abs(az-s.z)>s.d/2+.35)continue;if(s.top<=y+.55||s.top>y+D.pk||s.y0>y+1.2)continue;if(s.top>top)top=s.top}
+ if(top>0)b.vy=Math.min(11,Math.sqrt(28*(top-y+.45)))}
 const HPM=()=>DF[diff].ex?200:100; // max hp of a bot (extreme bots have the cheat-1 shield = 200)
 const WS=[
 {id:'usp',n:'USP-S',t:0,p:0,d:25,r:.2,s:.005,mag:12,res:72,rt:1.8,kk:.012},
@@ -454,7 +463,7 @@ function startGame(mi,df,md,w2){BR=false;FFA=false;brZ=null;wm=w2||'all';
  if(isHost){for(const id in rp){rp[id].hp=100;rp[id].ok=false}}else rp={};
  ['s1','s2','s3','s4','s5','s11','s12','s14','s15','s21','s22'].forEach(s=>$(s).classList.add('h'));mnHide();$('hud').classList.remove('h');
  CC.forEach(k=>$(k).classList.toggle('h',!touch));$('sh').classList.remove('h');setKnob();$('dd').textContent='';
- ph=1;buy=true;pickTeam=lobbyTeam;pickHero=Math.min(prefHero|0,HERO[pickTeam].length-1);confirmed=false;heroT=25;running=true;openHero();
+ ph=1;buy=true;pickTeam=lobbyTeam;pickHero=Math.min(prefHero|0,HERO[pickTeam].length-1);confirmed=false;heroT=25;running=true;autoPick();
 }
 function hostStart(){NM.H=myName;sendNames();
  if(gmode=='br'||gmode=='ffa'){startBR();conns.forEach(c=>c.send({t:'start',br:1,ffa:gmode=='ffa'?1:0,diff,brN,wm}));return}
@@ -471,6 +480,8 @@ function confirmPick(){
  confirmed=true;myTeam=pickTeam;myHero=pickHero;$('cf').disabled=true;$('wt2').textContent='Waiting for others...';renderHero();
  if(isHost)checkPicks();else if(hostConn&&hostConn.open)hostConn.send({t:'pick',team:pickTeam,hero:pickHero});
 }
+// the hero comes from Profile > Characters (chosen once), so there is no hero screen before each match
+function autoPick(){confirmed=true;myTeam=pickTeam;myHero=pickHero;if(isHost)checkPicks();else if(hostConn&&hostConn.open)hostConn.send({t:'pick',team:pickTeam,hero:pickHero})}
 function checkPicks(){if(ph==1&&confirmed&&conns.every(c=>rp[c.peer]&&rp[c.peer].ok))finalizeTeams()}
 function finalizeTeams(){
  if(ph!=1)return;if(BR)return brFinalize();if(!confirmed){myTeam=pickTeam;myHero=pickHero}
@@ -741,9 +752,12 @@ function ubots(dt){
   }else{ // search/patrol toward the enemy side
    if(!b.pg||Math.hypot(b.pg[0]-b.x,b.pg[1]-b.z)<2.5||b.pgt<=0){
     const sg=b.team?1:-1;let p=null;
-    for(let k=0;k<10;k++){p=NAV.free[Math.floor(Math.random()*NAV.free.length)];if(p[1]*sg>-8&&Math.random()<.85)break}
-    b.pg=p;b.pgt=8}
-   [dx,dz]=goTo(b,b.pg[0],b.pg[1]);sp*=.85;
+    if(Math.random()<D.al){ // alert: go look where an enemy probably is (normal = rough idea, extreme = exact spot)
+     let n=null,nd=1e9;for(const e of foes){const d=Math.hypot(e.x-b.x,e.z-b.z);if(d<nd){nd=d;n=e}}
+     if(n){const tx=n.x+(Math.random()-.5)*2*D.se,tz=n.z+(Math.random()-.5)*2*D.se;let bs=1e9;for(const q of NAV.free){const d=Math.hypot(q[0]-tx,q[1]-tz);if(d<bs){bs=d;p=q}}}}
+    if(!p)for(let k=0;k<10;k++){p=NAV.free[Math.floor(Math.random()*NAV.free.length)];if(p[1]*sg>-8&&Math.random()<.85)break}
+    b.pg=p;b.pgt=D.ex?4:8}
+   [dx,dz]=goTo(b,b.pg[0],b.pg[1]);sp*=D.ex?1:.85;
   }
   if(b.nest){dx=0;dz=0}
   // --- slide (hard/super): burst of speed in a locked direction; harder to hit, can shoot while sliding ---
@@ -754,6 +768,7 @@ function ubots(dt){
   if(face&&(dx||dz))b.ry=Math.atan2(dx,dz);
   // --- bunny-hop (hard/super, not sniper) ---
   if(SK&&!sn&&!b.sl&&!b.nest&&!b.cl&&!b.dn&&b.y<=g0+.01&&b.jt<=0&&(see||(known&&bd<60))){b.vy=5.2;b.jt=SK.jmin+Math.random()*SK.jrng}
+  if(!b.cl&&!b.dn&&!b.nest&&!b.sl&&!air)botParkour(b,dx,dz,D,dt);
   b.vy-=14*dt;b.y+=b.vy*dt;{const g1=gh(b.x+dx*sp*dt,b.z+dz*sp*dt,b.y,!(b.cl||b.y>1));if(b.y<=g1){b.y=g1;b.vy=0}}
   const spm=sp*(air?1.12:1);b.x+=dx*spm*dt;b.z+=dz*spm*dt;col(b,.5);
   // --- pusil ---
@@ -811,7 +826,7 @@ function startBR(guest){
  brZ=null;brDeadT=0;brPlace=0;brMesh=null;brMesh2=null;DT.forEach(d=>bg.remove(d.m));DT=[];$('dnm').classList.add('h');brPlaced=false;gearKept=false;inv={prim:null,armor:false,money:5000};am={};
  ['s1','s2','s3','s4','s5','s11','s12','s14','s15','s17','s21','s22'].forEach(x=>$(x).classList.add('h'));mnHide();$('hud').classList.remove('h');
  CC.forEach(k=>$(k).classList.toggle('h',!touch));$('sh').classList.toggle('h',!FFA);setKnob();$('dd').textContent='';
- ph=1;buy=true;pickTeam=0;pickHero=lobHero|0;confirmed=false;heroT=(!guest&&brSq==1&&!conns.length)?9999:45;running=true;openHero();
+ ph=1;buy=true;pickTeam=0;pickHero=lobHero|0;confirmed=false;heroT=(!guest&&brSq==1&&!conns.length)?9999:45;running=true;autoPick();
 }
 // random free spot on the map that is at least minD metres away from everybody
 function brSpawn(minD){
@@ -977,14 +992,20 @@ function brBots(dt){
   else if(bClimb(b,dt)){[dx,dz]=b.cm;sp*=.95}
   else{
    if(!b.pg||Math.hypot(b.pg[0]-b.x,b.pg[1]-b.z)<3||b.pgt<=0){
-    b.pg=null;for(let k=0;k<8&&!b.pg;k++){const a=Math.random()*6.283,d=15+Math.random()*50,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;
+    b.pg=null;
+    if((FFA||b.gun)&&b.team!=0&&hum.length&&Math.random()<D.al){ // alert: go look for a player (normal = rough idea, extreme = exact)
+     let hn=null,hd=1e9;for(const h of hum){const d=Math.hypot(h.e.x-b.x,h.e.z-b.z);if(d<hd){hd=d;hn=h.e}}
+     const x=hn.x+(Math.random()-.5)*2*D.se,z=hn.z+(Math.random()-.5)*2*D.se;
+     if(Math.hypot(x-Z.cx,z-Z.cz)<Z.r-6&&Math.abs(x)<BRR-5&&Math.abs(z)<BRR-5)b.pg=[x,z]}
+    for(let k=0;k<8&&!b.pg;k++){const a=Math.random()*6.283,d=15+Math.random()*50,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;
      if(Math.hypot(x-Z.cx,z-Z.cz)<Math.max(6,Z.r-8)&&Math.abs(x)<BRR-5&&Math.abs(z)<BRR-5)b.pg=[x,z]}
-    if(!b.pg)b.pg=[Z.cx,Z.cz];b.pgt=10}
+    if(!b.pg)b.pg=[Z.cx,Z.cz];b.pgt=D.ex?5:10}
    [dx,dz]=nv(b.pg[0]-b.x,b.pg[1]-b.z);sp*=.85}
   // --- stuck on a wall? slide sideways for a moment ---
   if(b.pt2<=0){b.pt2=.5;const mv=Math.hypot(b.x-b.px,b.z-b.pz);if((dx||dz)&&mv<sp*.12){b.stk=1.1;b.sx2=Math.random()<.5?1:-1;b.pg=null}b.px=b.x;b.pz=b.z}
   if(b.stk>0){b.stk-=dt;const ox=dx,oz=dz;dx=-oz*b.sx2;dz=ox*b.sx2}
   if(dx||dz){b.x+=dx*sp*dt;b.z+=dz*sp*dt;col(b,.5)}
+  if((!b.cs||b.cs==3)&&(b.vy||0)<=.5&&(dx||dz))botParkour(b,dx,dz,D,dt);
   {b.vy=(b.vy||0)-14*dt;if(b.vy<-7)b.vy=-3.2;b.y=(b.y||0)+b.vy*dt;const g0=gh(b.x,b.z,b.y,false);if(b.y<=g0){b.y=g0;b.vy=0}} // stairs, floors, drops
   botGrab(b);
   if(t)b.ry=Math.atan2(t.x-b.x,t.z-b.z);else if(dx||dz)b.ry=Math.atan2(dx,dz);
@@ -1780,8 +1801,7 @@ function lobRender(){
  $('ltt').textContent=ff?'🔫 RAMBOL · everyone vs everyone':'🪂 BATTLE ROYALE';
  $('lrdy').textContent=lobRdy?'⏳ CANCEL READY':'✅ READY';$('lrdy').className=lobRdy?'':'go';
  $('lgo').classList.toggle('h',!isHost);$('lgo').disabled=!all;$('ladd').classList.toggle('h',!isHost);$('lcw').classList.toggle('h',!(isHost&&peer));
- $('lst').textContent=(isHost?'':'Joined · ')+lobP.length+' player'+(lobP.length>1?'s':'')+(isHost&&!ff&&brSq>1?' / '+brSq+' (empty slots = bots)':'')+(ff&&lobP.length>1?' · ⚔ friends are enemies':'')+(all?' · everyone is READY'+(isHost?' → press START':' · waiting for the host'):' · waiting for '+wait+' to be READY');
- $('lhn').textContent=HERO[0][lobHero].n}
+ $('lst').textContent=(isHost?'':'Joined · ')+lobP.length+' player'+(lobP.length>1?'s':'')+(isHost&&!ff&&brSq>1?' / '+brSq+' (empty slots = bots)':'')+(ff&&lobP.length>1?' · ⚔ friends are enemies':'')+(all?' · everyone is READY'+(isHost?' → press START':' · waiting for the host'):' · waiting for '+wait+' to be READY');}
 function lobFrame(dt){
  if(cam.fov!=75){cam.fov=75;cam.updateProjectionMatrix()}
  const n=Math.max(1,lobP.length);cam.position.set(LX,1.5,LZ+4.6+n*.55);cam.rotation.set(-.07,0,0);
