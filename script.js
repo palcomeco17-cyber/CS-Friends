@@ -1654,7 +1654,7 @@ if(!INV.bonus){INV.bonus=1;INV.pts+=30000;saveInv();setTimeout(()=>alert('🎁 W
 function backupInv(){prompt('Copy this backup code and keep it safe:',btoa(unescape(encodeURIComponent(invStr()))))}
 function restoreInv(){const c=prompt('Paste your backup code:');if(!c)return;let q=null;try{q=invParse(decodeURIComponent(escape(atob(c.trim()))))}catch(e){}
  if(!q)return alert('❌ Invalid backup code');INV.pts=q.pts;INV.own=q.own;INV.eq=q.eq;INV.bonus=1;saveInv();showProfile();alert('✅ Account restored')}
-function showProfile(){try{$('pfn').textContent='👤 '+(myName||'Player');$('pfp').textContent='⭐ '+INV.pts+' points';$('ppan').classList.add('h');$('pmenu').classList.remove('h');show('s15')}catch(e){alert('Profile error: '+e.message)}}
+function showProfile(){try{$('pfn').textContent='👤 '+(myName||'Player');$('pinv').textContent='🎒 Inventory · ⭐ '+INV.pts+' points';$('ppan').classList.add('h');$('pmenu').classList.remove('h');show('s15')}catch(e){alert('Profile error: '+e.message)}}
 function addPts(n){INV.pts+=n;sesPts+=n;saveInv()}
 const skKey=id=>id=='kriss'?'vector':id=='cpist'?'usp':id;
 function curSkin(id){const e=INV.eq[skKey(id)];return e?SKD[e]:null}
