@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=22"></head><body>
+<link rel="stylesheet" href="style.css?v=23"></head><body>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
  <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="dnm" class="h"></div><div id="wps"></div><div id="sco" class="h"></div>
@@ -99,13 +99,15 @@
 
 <div id="s17" class="m h" style="background:none;pointer-events:none;justify-content:flex-start;align-items:flex-start">
  <div id="llab" style="position:absolute;inset:0;pointer-events:none"></div>
- <div style="background:#000b;padding:8px 14px;border-radius:12px;pointer-events:auto;z-index:2;text-align:left;max-width:60%"><b>🪂 BATTLE ROYALE</b><br><span id="lst" style="font-size:13px"></span>
+ <div style="background:#000b;padding:8px 14px;border-radius:12px;pointer-events:auto;z-index:2;text-align:left;max-width:60%"><b id="ltt">🪂 BATTLE ROYALE</b><br><span id="lst" style="font-size:13px"></span>
   <div id="lcw" class="h" style="font-size:14px;margin-top:4px">Room code: <b id="lcode" style="color:#f90;font-size:24px">...</b><br><small>Friends: Join with this code</small></div></div>
  <div style="position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:auto;width:150px;z-index:2">
   <button class="go" id="lgo" onclick="lobStart()" disabled>▶ START</button>
   <button id="lrdy" class="go" onclick="lobReady()">✅ READY</button>
   <button id="ladd" onclick="lobAdd()">➕ Add friend (code)</button>
+  <button onclick="lobEmToggle()">💬 Emote</button>
   <button onclick="lobLeave()">◀ Back</button></div>
+ <div id="lemp" class="h" style="position:absolute;bottom:62px;left:50%;transform:translateX(-50%);background:#000c;padding:8px;border-radius:12px;pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:90%;z-index:3"></div>
  <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#000b;padding:6px 12px;border-radius:12px;pointer-events:auto;display:flex;gap:10px;align-items:center;z-index:2"><button onclick="lobHeroSw(-1)">◀</button><b id="lhn"></b><button onclick="lobHeroSw(1)">▶</button></div>
 </div>
 
@@ -182,6 +184,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=22"></script>
+<script src="script.js?v=23"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>

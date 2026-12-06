@@ -8,13 +8,13 @@ try{myName=cleanName(localStorage.getItem(NK))}catch(e){}
 $('ni').value=myName;
 function saveName(jn){const n=cleanName($('ni').value);
  if(!n){$('nerr').textContent='Please enter a name first';return}
- myName=n;$('nerr').textContent='';try{localStorage.setItem(NK,n)}catch(e){}if(!jn&&gmode=='br')brLobbyOpen();else show('s2')}
+ myName=n;$('nerr').textContent='';try{localStorage.setItem(NK,n)}catch(e){}if(!jn&&(gmode=='br'||gmode=='ffa'))brLobbyOpen();else show('s2')}
 $('ni').addEventListener('keydown',e=>{if(e.key=='Enter')saveName()});
 const sendNames=()=>{if(typeof conns!='undefined')conns.forEach(c=>c.open&&c.send({t:'names',m:NM}))};
 const showLobbyNames=()=>{const t=Object.keys(NM).map(k=>NM[k]).join(' · ');['pl','pl2'].forEach(id=>{const L=$(id);if(L)L.textContent=t})};
 // team is chosen in the lobby (host: s3, friends: s12); in-game screen only picks the hero
 let brPts=[],gmode='classic',BR=false,brN=20,brZ=null,brDeadT=0,brPlace=0,brT0=0,brMesh=null,brMesh2=null,brPlaced=false,brHs=0,FFA=false,ffaDT=0,ffaShop=0,spawnProt=0,ffaLbT=0,FFK=50,FFR=75; // Battle Royale state
-let lobbyTeam=0,hostRdy=false,gearKept=false,liveShop=false; let lobOn=false,lobRdy=false,lobHero=0,lobP=[],lobG=null,lobMs=[],lobSig=''; // gearKept: stayed alive last round -> keep weapons // hostRdy: host is ready in the buy phase
+let lobbyTeam=0,hostRdy=false,gearKept=false,liveShop=false; let lobOn=false,lobRdy=false,lobHero=0,lobP=[],lobG=null,lobMs=[],lobSig='',lobBub={}; // gearKept: stayed alive last round -> keep weapons // hostRdy: host is ready in the buy phase
 function renderLobbyTeam(){['lt','lt2'].forEach(id=>{const el=$(id);el.innerHTML='';
  [['🔵 BLUE · SWAT',0],['🔴 RED · REBELS',1]].forEach(([t,k])=>{const b=document.createElement('button');b.textContent=t;b.className=lobbyTeam==k?'on':'';b.onclick=()=>{lobbyTeam=k;renderLobbyTeam()};el.appendChild(b)})})}
 renderLobbyTeam();
@@ -556,15 +556,16 @@ function openPeer(code){
  peer.on('open',()=>{$('code').textContent=$('lcode').textContent=code});
  peer.on('error',e=>{$('code').textContent=$('lcode').textContent='Error: '+e.type+' (you can still Start vs bots)'});
  peer.on('connection',c=>{
-  if(running||conns.length>=(gmode=='br'?roomCap():tm[0]+tm[1]-1)){c.on('open',()=>c.close());return}
-  c.on('open',()=>{conns.push(c);rp[c.peer]={x:0,z:25,ry:0,hp:100,team:gmode=='br'||gmode=='ffa'?0:1,hero:0,ok:false};c.send({t:'gm',br:gmode=='br'||gmode=='ffa'?1:0,lob:lobOn?1:0});lobSync();$('pc').textContent=conns.length+' / '+roomCap()});
+  if(running||conns.length>=roomCap()){c.on('open',()=>c.close());return}
+  c.on('open',()=>{conns.push(c);rp[c.peer]={x:0,z:25,ry:0,hp:100,team:gmode=='br'||gmode=='ffa'?0:1,hero:0,ok:false};c.send({t:'gm',br:gmode=='br'||gmode=='ffa'?1:0,lob:lobOn?1:0,ffa:gmode=='ffa'?1:0});lobSync();$('pc').textContent=conns.length+' / '+roomCap()});
   c.on('data',d=>{
    if(d.t=='p'&&rp[c.peer])Object.assign(rp[c.peer],{x:d.x,z:d.z,ry:d.ry,hp:d.hp,cr:d.cr,y:d.y||0,ar:d.ar||0,gh:d.gh?1:0});
    else if(d.t=='sstart'&&rp[c.peer])svStart(rp[c.peer].team,c.peer);
    else if(d.t=='svote'&&rp[c.peer])svVote(rp[c.peer].team,c.peer,d.v);
    else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp'||d.t=='wd')fxRecv(d,c);
    else if(d.t=='name'){const n=cleanName(d.n);if(n&&rp[c.peer]){NM['P'+c.peer]=n;showLobbyNames();sendNames();lobSync()}}
-   else if(d.t=='lr'&&rp[c.peer]){rp[c.peer].lr=!!d.r;rp[c.peer].lh=Math.max(0,Math.min(HERO[0].length-1,d.h|0));lobSync()}
+   else if(d.t=='lr'&&rp[c.peer]){const q=rp[c.peer];q.lr=!!d.r;q.lh=Math.max(0,Math.min(HERO[0].length-1,d.h|0));q.lw=GP[d.w]&&SKD[d.s]?d.w:'';q.ls=q.lw?d.s:'';lobSync()}
+   else if(d.t=='le'&&rp[c.peer]){const e=d.e|0,q=rp[c.peer];if(lobOn&&e>=0&&e<LEM.length&&now-(q.let||0)>.7){q.let=now;lobEmoteAll(c.peer,e)}}
    else if(d.t=='rdy'&&rp[c.peer]){rp[c.peer].rdy=true;checkGo()}
    else if(d.t=='pick'&&rp[c.peer]){Object.assign(rp[c.peer],{team:d.team,hero:d.hero,ok:true});checkPicks()}
    else if(d.t=='hit'&&bots[d.i]&&bots[d.i].hp>0){bots[d.i].hp-=d.d;reg('B'+d.i,'P'+c.peer,d.w,d.d)}
@@ -580,8 +581,10 @@ function joinRoom(){
   hostConn.on('open',()=>{$('js').textContent='';renderLobbyTeam();show('s12');hostConn.send({t:'name',n:myName})});
   hostConn.on('data',d=>{
    if(d.t=='names'&&d.m){NM=d.m;showLobbyNames()}
-   else if(d.t=='gm'){$('g_cl').classList.toggle('h',!!d.br);if(d.br&&d.lob)lobGuestOpen()}
+   else if(d.t=='gm'){$('g_cl').classList.toggle('h',!!d.br);if(d.br&&d.lob)lobGuestOpen(d.ffa)}
    else if(d.t=='lob'&&d.p){lobP=d.p;if(lobOn)lobRender()}
+   else if(d.t=='lem'){lobBub[d.k]={e:d.e|0,t:now+3}}
+   else if(d.t=='kick'){lobOn=false;lobClear();leaveRoom();$('js').textContent='❌ The host removed you from the lobby';show('s2')}
    else if(d.t=='start'){if(d.br){gmode=d.ffa?'ffa':'br';brN=d.brN;diff=d.diff;wm=d.wm||'all';startBR(true)}else startGame(d.map,d.diff,d.tm||[2,2],d.wm)}
    else if(d.t=='brend'){if(d.pl)brPlace=d.pl;brEnd(!!d.win,d.tu)}
    else if(d.t=='ffaend')ffaEnd();
@@ -1142,7 +1145,7 @@ function updFx(dt){
   if(L>0){rc.set(pos,seg.clone().normalize());rc.far=L+.1;const h=rc.intersectObjects(walls)[0];if(h)hp=h.point.clone().addScaledVector(seg,-.15/L)}
   if(!hp&&n.y<=.12){n.y=.12;hp=n}
   if(!hp&&p.type=='gl'&&!p.own&&!p.vis){const near=(x,z)=>Math.hypot(x-n.x,z-n.z)<.7&&n.y<1.9;
-   if(bots.some(b=>b.hp>0&&b.team!=myTeam&&near(b.x,b.z))||Object.values(rp).some(q=>q.hp>0&&q.team!=myTeam&&near(q.x,q.z)))hp=n}
+   if(bots.some(b=>b.hp>0&&b.team!=myTeam&&near(b.x,b.z))||Object.values(rp).some(q=>q.hp>0&&(FFA||q.team!=myTeam)&&near(q.x,q.z)))hp=n}
   if(!hp&&p.t<=0)hp=n;
   if(hp){bg.remove(p.m);prj.splice(i,1);if(!p.vis)detonate(p.type,hp,p.own)}else pos.copy(n)}
  for(let i=fxl.length-1;i>=0;i--){const f=fxl[i];f.t+=dt;f.m.scale.setScalar(.6+f.t*9);f.m.material.opacity=Math.max(0,.9*(1-f.t/.45));
@@ -1407,7 +1410,7 @@ function applyRp(T){
  return sn}
 function chase(x,y,z,yw,dist){const q={x:x+Math.sin(yw)*dist,z:z+Math.cos(yw)*dist};col(q,.35);cam.position.set(q.x,y+1.9,q.z);cam.rotation.set(-.12,yw,0)}
 const specList=()=>{const L=[];bots.forEach((b,i)=>{if(b.hp>0&&b.team==myTeam)L.push({k:'B'+i,x:b.x,y:b.y||0,z:b.z,yw:b.ry+Math.PI})});
- for(const id in rp){const q=rp[id];if(q.hp>0&&q.team==myTeam)L.push({k:id=='h'?'H':'P'+id,x:q.x,y:0,z:q.z,yw:q.ry})}return L};
+ for(const id in rp){const q=rp[id];if(q.hp>0&&!FFA&&q.team==myTeam)L.push({k:id=='h'?'H':'P'+id,x:q.x,y:0,z:q.z,yw:q.ry})}return L};
 function kcUi(){const kc=dth&&dth.mode=='kc',sp=dth&&dth.mode=='sp';$('kc').classList.toggle('h',!(kc||sp));$('kxx').classList.toggle('h',!kc);$('kpv').classList.toggle('h',!sp);$('knx').classList.toggle('h',!sp)}
 function endDeath(){if(dth&&dth.gm)bg.remove(dth.gm);dth=null;$('kc').classList.add('h')}
 function skipKc(){if(!dth||dth.mode!='kc')return;if(dth.gm){bg.remove(dth.gm);dth.gm=null}dth.mode='sp';dth.tk=null;kcUi()}
@@ -1739,40 +1742,59 @@ function sqMarkers(){
  for(const k in WPE)if(!seen[k]){WPE[k].remove();delete WPE[k]}}
 
 
-// ================= BR lobby (3D) =================
-// Tap Battle Royale -> your character stands on a stage, READY / START on the right side.
-// "Add friend" makes a room code; friends join with it and their character appears too.
-// START (host) only works when everybody in the lobby is READY. Empty squad slots are filled by bots when the game starts.
+// ================= BR / Rambol lobby (3D) =================
+// Tap Battle Royale or Rambol -> your character stands on a stage, READY / START on the right side.
+// "Add friend" makes a room code; only people who type that code can join, and their character appears too.
+// START (host) only works when everybody in the lobby is READY. The host can kick players. Everyone can send emotes.
+// Rambol = everybody vs everybody (friends are enemies). BR: friends are squad mates, empty squad slots become bots.
 const LX=3000,LZ=3000,esc=v=>String(v).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),myKey=()=>isHost?'H':(peer&&peer.id);
-function brLobbyOpen(){isHost=true;NM={H:myName};lobRdy=false;lobHero=0;lobOn=true;lobP=[];show('s17');lobSync()}
-function lobGuestOpen(){gmode='br';lobOn=true;lobRdy=false;lobHero=0;lobP=[];show('s17');lobRender()}
-function lobClear(){lobMs.forEach(m=>bg&&bg.remove(m));lobMs=[];lobSig='';if(lobG){scene.remove(lobG);lobG=null}const L=$('llab');if(L)L.innerHTML=''}
+const LEM=['👍','😂','🔥','😎','GG','Sige na!','Hulat ko!','Ready na!'];
+function lobSkin(){for(const [id] of IW){const e=INV.eq[id];if(e&&SKD[e])return{w:id,s:e}}return{w:'',s:''}}
+const lobMsg=()=>Object.assign({t:'lr',r:lobRdy,h:lobHero},lobSkin());
+function lobGun(wid,skid){ // little gun with the equipped skin, shown next to the character
+ const G=GP[wid];if(!G)return null;const SK=skid&&SKD[skid],g=new T.Group();
+ G.p.forEach(([w,h,d,x,y,z,c,rx],i)=>{let mt=mat(c);
+  if(SK&&(wid!='knife'||i==0)){const col=i==0||SK.g?SK.c:dk2(SK.c,.55);mt=new T.MeshLambertMaterial({color:col});if(SK.g){mt.emissive=new T.Color(SK.c);mt.emissiveIntensity=.7}}
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mt);m.position.set(x,y,z);if(rx)m.rotation.x=rx;g.add(m)});return g}
+function brLobbyOpen(){isHost=true;NM={H:myName};lobRdy=false;lobHero=0;lobOn=true;lobP=[];lobBub={};show('s17');lobSync()}
+function lobGuestOpen(f){gmode=f?'ffa':'br';lobOn=true;lobRdy=false;lobHero=0;lobP=[];lobBub={};show('s17');lobRender();if(hostConn&&hostConn.open)hostConn.send(lobMsg())}
+function lobClear(){lobMs.forEach(m=>bg&&bg.remove(m));lobMs=[];lobSig='';if(lobG){scene.remove(lobG);lobG=null}const L=$('llab');if(L)L.innerHTML='';const E=$('lemp');if(E)E.classList.add('h')}
 function lobSync(){ // host: build the player list, send it to the friends, redraw
  if(!lobOn||!isHost)return;
- lobP=[{k:'H',n:myName,h:lobHero,r:lobRdy}];
- conns.forEach(c=>{const r=rp[c.peer];if(r)lobP.push({k:c.peer,n:NM['P'+c.peer]||'P'+String(c.peer).slice(-3),h:r.lh||0,r:!!r.lr})});
+ lobP=[Object.assign({k:'H',n:myName,h:lobHero,r:lobRdy},lobSkin())];
+ conns.forEach(c=>{const r=rp[c.peer];if(r)lobP.push({k:c.peer,n:NM['P'+c.peer]||'P'+String(c.peer).slice(-3),h:r.lh||0,r:!!r.lr,w:r.lw||'',s:r.ls||''})});
  conns.forEach(c=>c.open&&c.send({t:'lob',p:lobP}));lobRender()}
-function lobMine(){const m=lobP.find(p=>p.k==myKey());if(m){m.r=lobRdy;m.h=lobHero}lobRender()}
+function lobMine(){const m=lobP.find(p=>p.k==myKey());if(m){m.r=lobRdy;m.h=lobHero;Object.assign(m,lobSkin())}lobRender()}
 function lobRender(){
  if(!lobOn)return;
  if(!lobG){lobG=new T.Group();const f=new T.Mesh(new T.CylinderGeometry(6,6,.2,40),new T.MeshLambertMaterial({color:0x2b303a}));f.position.set(LX,-.1,LZ+.5);
   const r=new T.Mesh(new T.RingGeometry(5.2,5.5,48),new T.MeshBasicMaterial({color:0xffb300,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(LX,.02,LZ+.5);lobG.add(f,r);scene.add(lobG)}
- const sig=lobP.map(p=>p.k+':'+p.h).join('|');
- if(sig!==lobSig){lobSig=sig;lobMs.forEach(m=>bg.remove(m));lobMs=lobP.map((p,i)=>{const m=soldier(0,p.h||0,{});m.position.set(LX+(i-(lobP.length-1)/2)*1.9,0,LZ);return m})}
- const L=$('llab');if(L.children.length!=lobP.length){L.innerHTML='';lobP.forEach(()=>{const d=document.createElement('div');d.style.cssText='position:absolute;transform:translate(-50%,-100%);text-align:center;font-weight:bold;font-size:14px;text-shadow:0 0 4px #000,0 0 4px #000;white-space:nowrap';L.appendChild(d)})}
- lobP.forEach((p,i)=>{L.children[i].innerHTML=esc(p.n)+(p.k==myKey()?' (you)':'')+'<br>'+(p.r?'<span style="color:#7dff8a">✅ READY</span>':'<span style="color:#ffd54a">⏳ not ready</span>')});
- const all=lobP.length>0&&lobP.every(p=>p.r),wait=lobP.filter(p=>!p.r).length;
+ const sig=lobP.map(p=>p.k+':'+p.h+':'+p.w+':'+p.s).join('|');
+ if(sig!==lobSig){lobSig=sig;lobMs.forEach(m=>bg.remove(m));lobMs=lobP.map((p,i)=>{const m=soldier(0,p.h||0,{});m.position.set(LX+(i-(lobP.length-1)/2)*1.9,0,LZ);
+  const gn=p.w&&p.s?lobGun(p.w,p.s):null;if(gn){gn.position.set(.05,1.1,.5);gn.rotation.y=-Math.PI/2;m.add(gn)}return m})}
+ const L=$('llab');if(L.children.length!=lobP.length){L.innerHTML='';lobP.forEach(()=>{const d=document.createElement('div');d.style.cssText='position:absolute;transform:translate(-50%,-100%);text-align:center;font-weight:bold;font-size:14px;text-shadow:0 0 4px #000,0 0 4px #000;white-space:nowrap';
+  d.innerHTML='<div class="bb" style="font-size:22px;min-height:28px"></div><div class="nm"></div>';L.appendChild(d)})}
+ lobP.forEach((p,i)=>{const sk=p.w&&SKD[p.s]?'<br><span style="font-size:11px;opacity:.9">🔫 '+esc((IW.find(q=>q[0]==p.w)||[0,p.w])[1])+' · '+esc(SKD[p.s].n)+'</span>':'';
+  L.children[i].querySelector('.nm').innerHTML=esc(p.n)+(p.k==myKey()?' (you)':'')+'<br>'+(p.r?'<span style="color:#7dff8a">✅ READY</span>':'<span style="color:#ffd54a">⏳ not ready</span>')+sk+(isHost&&p.k!='H'?'<br><button onclick="lobKick('+i+')" style="font-size:11px;padding:2px 8px;pointer-events:auto">❌ Kick</button>':'')});
+ const all=lobP.length>0&&lobP.every(p=>p.r),wait=lobP.filter(p=>!p.r).length,ff=gmode=='ffa';
+ $('ltt').textContent=ff?'🔫 RAMBOL · everyone vs everyone':'🪂 BATTLE ROYALE';
  $('lrdy').textContent=lobRdy?'⏳ CANCEL READY':'✅ READY';$('lrdy').className=lobRdy?'':'go';
  $('lgo').classList.toggle('h',!isHost);$('lgo').disabled=!all;$('ladd').classList.toggle('h',!isHost);$('lcw').classList.toggle('h',!(isHost&&peer));
- $('lst').textContent=(isHost?'':'Joined · ')+lobP.length+' player'+(lobP.length>1?'s':'')+(isHost&&brSq>1?' / '+brSq+' (empty slots = bots)':'')+(all?' · everyone is READY'+(isHost?' → press START':' · waiting for the host'):' · waiting for '+wait+' to be READY');
+ $('lst').textContent=(isHost?'':'Joined · ')+lobP.length+' player'+(lobP.length>1?'s':'')+(isHost&&!ff&&brSq>1?' / '+brSq+' (empty slots = bots)':'')+(ff&&lobP.length>1?' · ⚔ friends are enemies':'')+(all?' · everyone is READY'+(isHost?' → press START':' · waiting for the host'):' · waiting for '+wait+' to be READY');
  $('lhn').textContent=HERO[0][lobHero].n}
 function lobFrame(dt){
  if(cam.fov!=75){cam.fov=75;cam.updateProjectionMatrix()}
  const n=Math.max(1,lobP.length);cam.position.set(LX,1.5,LZ+4.6+n*.55);cam.rotation.set(-.07,0,0);
  lobMs.forEach((m,i)=>{m.rotation.y=Math.sin(now*.7+i*1.7)*.3;const P=m.userData.an;if(P){P.a=.04;applyWalk(P)}});
- const L=$('llab');lobP.forEach((p,i)=>{const d=L.children[i],m=lobMs[i];if(!d||!m)return;const v=new T.Vector3(m.position.x,2.15,m.position.z).project(cam);d.style.left=((v.x+1)/2*innerWidth)+'px';d.style.top=((1-v.y)/2*innerHeight)+'px'})}
-function lobReady(){lobRdy=!lobRdy;if(isHost)lobSync();else{if(hostConn&&hostConn.open)hostConn.send({t:'lr',r:lobRdy,h:lobHero});lobMine()}}
-function lobHeroSw(d){const n=HERO[0].length;lobHero=(lobHero+d+n)%n;if(isHost)lobSync();else{if(hostConn&&hostConn.open)hostConn.send({t:'lr',r:lobRdy,h:lobHero});lobMine()}}
-function lobAdd(){if(!isHost)return;if(brSq<2)brSq=2;if(!peer)openPeer(Math.floor(1000+Math.random()*9000));lobRender()}
+ const L=$('llab');lobP.forEach((p,i)=>{const d=L.children[i],m=lobMs[i];if(!d||!m)return;const v=new T.Vector3(m.position.x,2.15,m.position.z).project(cam);d.style.left=((v.x+1)/2*innerWidth)+'px';d.style.top=((1-v.y)/2*innerHeight)+'px';
+  const b=lobBub[p.k],bb=d.querySelector('.bb'),tx=b&&b.t>now?LEM[b.e]||'':'';if(bb.textContent!==tx)bb.textContent=tx})}
+function lobReady(){lobRdy=!lobRdy;if(isHost)lobSync();else{if(hostConn&&hostConn.open)hostConn.send(lobMsg());lobMine()}}
+function lobHeroSw(d){const n=HERO[0].length;lobHero=(lobHero+d+n)%n;if(isHost)lobSync();else{if(hostConn&&hostConn.open)hostConn.send(lobMsg());lobMine()}}
+function lobAdd(){if(!isHost)return;if(gmode=='br'&&brSq<2)brSq=2;if(!peer)openPeer(Math.floor(1000+Math.random()*9000));lobRender()}
 function lobStart(){if(!isHost||!lobP.length||!lobP.every(p=>p.r))return;hostStart()}
 function lobLeave(){lobOn=false;lobClear();leaveRoom();show('s1')}
+function lobKick(i){const p=lobP[i];if(!isHost||!p||p.k=='H')return;const c=conns.find(x=>x.peer==p.k);if(!c)return;try{c.send({t:'kick'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},150)}
+function lobEmoteAll(k,e){lobBub[k]={e,t:now+3};conns.forEach(c=>c.open&&c.send({t:'lem',k,e}))}
+function lobEmote(e){$('lemp').classList.add('h');if(isHost)lobEmoteAll('H',e);else if(hostConn&&hostConn.open)hostConn.send({t:'le',e})}
+function lobEmBtns(){const E=$('lemp');if(E.children.length)return;LEM.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>lobEmote(i);E.appendChild(b)})}
+function lobEmToggle(){lobEmBtns();$('lemp').classList.toggle('h')}
