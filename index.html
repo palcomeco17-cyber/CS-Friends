@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=23"></head><body>
+<link rel="stylesheet" href="style.css?v=24"></head><body>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
  <div id="sc" class="ex"></div><div id="kf" class="ex"></div><div id="tm" class="h"></div><div id="rm"></div><div id="dnm" class="h"></div><div id="wps"></div><div id="sco" class="h"></div>
@@ -40,17 +40,40 @@
   <div class="r"><button class="go" onclick="saveEdit()">💾 Save</button><button onclick="resetLay()">↺ Reset</button><button onclick="cancelEdit()">✖ Cancel</button><button onclick="$('eb').classList.toggle('mini')">▁</button></div></div>
 </div>
 
-<div id="s1" class="m"><div id="tb"><button onclick="showHist()">📜 History</button><button onclick="window.showProfile?showProfile():location.reload()">👤 Profile</button></div>
- <h1>COUNTERSTRIKE<br>WITH FRIENDS</h1>
- <div>Game Mode</div><div class="r" id="gm"></div>
- <div id="wmt">Choose Weapon Mode</div><div class="r" id="wmd"></div>
- <div id="mapt">Choose Map</div><div class="r" id="maps"></div>
- <div id="brt" class="h">How many enemies? (1 - 50)</div>
- <input id="brn" class="h" type="number" min="1" max="99" value="20" inputmode="numeric" style="width:110px;text-align:center">
- <div class="r h" id="brq"></div>
- <div id="bst" class="h">Squad size</div><div class="r h" id="bsq"></div>
- <div id="bdt" class="h">Enemy difficulty</div><div class="r h" id="bdf"></div>
- <button class="go" onclick="show('s11')">Next ▶</button></div>
+<div id="s1" class="m mm">
+ <div class="uTL"><button onclick="showProfile()">👤 Profile</button></div>
+ <div class="uTC">COUNTERSTRIKE WITH FRIENDS</div>
+ <div class="uTR"><button onclick="showHist()">📜</button><button onclick="openSet()">⚙ Settings</button></div>
+ <div class="uBL" id="hwho"></div>
+ <div class="uBR"><button class="go" style="font-size:22px;padding:12px 38px" onclick="goPlay()">▶ Play</button></div></div>
+
+<div id="s21" class="m h mm">
+ <div class="uTL"><b>CHOOSE MODE</b></div>
+ <div class="uTR"><button onclick="show('s1')">◀ Back</button></div>
+ <div class="uMid">
+  <div class="uRow"><b>🔵 Blue</b><div class="r" id="mb"></div></div>
+  <div class="uRow"><b>🔴 Red</b><div class="r" id="mr"></div></div>
+  <div class="uRow"><b>🤖</b><div class="r" id="mf"></div></div>
+  <div id="msum" style="font-size:13px;color:#fd0;font-weight:bold;text-shadow:0 0 4px #000"></div></div>
+ <div class="uBox uLeft"><div id="bdt">Enemy Difficulty</div><div class="uCol" id="bdf"></div></div>
+ <div class="uBox uRight"><div class="uCol" id="gm"></div></div>
+ <div class="uBL"><button onclick="goJoin()">🔑 Join with code</button></div></div>
+
+<div id="s22" class="m h mm">
+ <div class="uTL"><button class="go" onclick="optStart()">▶ Start</button></div>
+ <div class="uTC" id="o22t">CLASSIC</div>
+ <div class="uTR"><button onclick="show('s21')">◀ Back</button></div>
+ <div class="uOpt">
+  <div class="uCol uBox">
+   <div id="ltl">Your team</div><div class="uCol" id="ltc"></div>
+   <div id="wmt">Weapon Mode</div><div class="uCol" id="wmd"></div>
+   <div id="bst" class="h">Squad size</div><div class="uCol h" id="bsq"></div></div>
+  <div class="uCol uBox">
+   <div id="mapt">MAP</div><div class="r" id="maps"></div>
+   <div id="brt" class="h">How many enemies?</div>
+   <input id="brn" class="h" type="number" min="1" max="99" value="20" inputmode="numeric" style="width:110px;text-align:center">
+   <div class="r h" id="brq"></div></div></div>
+ <div class="uBL"><button id="o22f" onclick="optFriends()">👥 Play with friends (code)</button></div></div>
 
 <div id="s11" class="m h"><h1>YOUR NAME</h1>
  <div>What name do you want to use in the game?</div>
@@ -61,20 +84,14 @@
  <button onclick="show('s1')">◀ Back</button></div>
 
 <div id="s2" class="m h"><h1>ROOM</h1>
- <button class="go" onclick="(gmode=='br'||gmode=='ffa')?mkRoom():show('s5')">➕ Create Room</button>
+ <button class="go" onclick="mkRoom()">➕ Create Room</button>
  <div>or join a friend:</div>
  <input id="ci" placeholder="Room code (4 digits)" inputmode="numeric" maxlength="4">
  <button onclick="joinRoom()">Join Room</button>
  <div id="js"></div>
- <button onclick="leaveRoom();show('s11')">◀ Back</button></div>
+ <button onclick="leaveRoom();show('s21')">◀ Back</button></div>
 
-<div id="s5" class="m h"><h1>CHOOSE MODE</h1>
- <div>Players per team (1v5, 2v3, etc. are allowed)</div>
- <div class="r" id="mb"></div><div class="r" id="mr"></div>
- <div>Bots to fill empty slots?</div><div class="r" id="mf"></div>
- <div id="msum" style="font-size:15px;color:#fd0;font-weight:bold"></div>
- <button class="go" onclick="mkRoom()">➕ Create Room</button>
- <button onclick="show('s2')">◀ Back</button></div>
+<div id="s5" class="m h"></div>
 
 <div id="s3" class="m h"><h1>LOBBY</h1>
  <div>Room Code: <b id="code" style="font-size:28px;color:#f90">...</b></div>
@@ -88,7 +105,7 @@
  <div style="font-size:12px;opacity:.8;max-width:360px">Friends: pick any mode, tap Next, then <b>Join with code</b> and type the code above.</div>
  <button class="go" id="hs" onclick="hostStart()">▶ START</button>
  <button id="hbot" class="h" onclick="lobFill()">🤖 Fill empty slots with bots now</button>
- <button onclick="leaveRoom();show(gmode=='br'||gmode=='ffa'?'s2':'s5')">◀ Back</button></div>
+ <button onclick="leaveRoom();show('s22')">◀ Back</button></div>
 
 <div id="s12" class="m h"><h1>LOBBY</h1>
  <div>✅ Joined! Waiting for the host to Start...</div>
@@ -144,15 +161,16 @@
  <div class="r" id="isk" style="max-width:520px"></div>
  <button onclick="showProfile()">◀ Back</button></div>
 
-<div id="s15" class="m h"><h1>👤 PROFILE</h1>
- <div id="pfn" style="font-size:20px;font-weight:bold"></div>
- <div id="pfp" style="font-size:18px;color:#fd0;font-weight:bold"></div>
- <div class="r"><button class="go" onclick="showInv()">🎒 Inventory</button><button onclick="openSet()">⚙ Settings</button><button onclick="goLandscape()">🔄 Landscape</button></div>
- <div style="font-size:14px">My weapon skins</div>
- <div id="pfw" style="font-size:13px;text-align:left;display:flex;flex-direction:column;gap:3px;max-width:420px;width:100%"></div>
- <div class="r"><button onclick="backupInv()">💾 Backup code</button><button onclick="restoreInv()">📥 Restore</button></div>
- <div style="font-size:11px;opacity:.7;max-width:380px">Your points and skins are saved on this phone and cannot be changed. If you reinstall or clear the app data, use the Backup code to get them back.</div>
- <button onclick="show('s1')">◀ Back</button></div>
+<div id="s15" class="m h mm">
+ <div class="uTL"><div id="pfn" style="font-size:20px;font-weight:bold;text-shadow:0 0 6px #000"></div><div id="pfp" style="font-size:16px;color:#fd0;font-weight:bold;text-shadow:0 0 6px #000"></div></div>
+ <div class="uTR"><button onclick="show('s1')">◀ Back</button></div>
+ <div id="pmenu" class="uSide">
+  <button class="go" onclick="pfTab('c')">🧍 Characters</button>
+  <button onclick="showInv()">🎨 Skins</button>
+  <button onclick="pfTab('w')">🔫 Weapons</button>
+  <div class="r"><button onclick="pfName()">✏ Name</button><button onclick="goLandscape()">🔄</button></div>
+  <div class="r"><button onclick="backupInv()">💾 Backup</button><button onclick="restoreInv()">📥 Restore</button></div></div>
+ <div id="ppan" class="uSide h"></div></div>
 
 <div id="s9" class="h"><div id="h9"><b>📜 HISTORY</b><button onpointerdown="closeLog()">✖</button></div>
  <div id="sc9" style="font-weight:bold"></div>
@@ -184,6 +202,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=23"></script>
+<script src="script.js?v=24"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
