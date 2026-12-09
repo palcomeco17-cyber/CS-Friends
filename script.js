@@ -2032,3 +2032,34 @@ function tpUpdate(dt){
  const W=wp(),k=W.id+':'+(INV.eq[W.id]||'');
  if(k!==tpGK){tpGK=k;if(tpG)tpM.remove(tpG);tpG=GP[W.id]?lobGun(W.id,INV.eq[W.id]||''):null;if(tpG){tpG.position.set(-.28,1.1,.45);tpG.rotation.y=Math.PI;tpM.add(tpG)}}}
 $('tp').classList.toggle('on',tpv);
+
+
+// ================= OPENING VOICE =================
+// When the app opens, a funny voice says: "Open na!! Ano jay?!!! Hahaha!!! Arayyyy kooooo!!!!!"
+// 1) If you add a recording named  open-voice.mp3  next to index.html, that file is played instead (your own voice / meme audio).
+// 2) Otherwise the phone's built-in text-to-speech says it (Filipino voice if the phone has one).
+// Browsers only allow sound after a touch, so if it is blocked at load it plays on your FIRST tap. It plays once per app open.
+// It follows Settings > Sound (OFF = silent) and the 🔊 volume slider. The background music gets quieter while it talks.
+const OPEN_LINES=[['Open na!',1.15,1.25],['Ano jay?!',1.4,1.35],['Hahaha! Hahaha!',1.5,1.5],['Arayyyy kooooo!!!',1.7,1.0]]; // [text, pitch, rate]
+let ovDone=false,ovBusy=false;
+const ovDuck=on=>{if(!AU.ctx||!AU.mg)return;if(on)AU.mg.gain.value=AU.mus?AU.vm*.1:0;else applyVol()};
+function ovFinish(ok){ovBusy=false;ovDuck(false);if(ok)ovDone=true}
+function ovSpeak(){
+ const S=window.speechSynthesis;if(!S||!window.SpeechSynthesisUtterance)return ovFinish(true);
+ const vs=S.getVoices(),v=vs.find(x=>/^(fil|tl)/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang))||null;
+ let blocked=false,n=0;S.cancel();
+ OPEN_LINES.forEach(([t,p,r],i)=>{const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';
+  u.pitch=p;u.rate=r;u.volume=Math.min(1,AU.vs);
+  u.onstart=()=>{ovDuck(true)};
+  u.onerror=e=>{if(e.error=='not-allowed')blocked=true;if(++n==OPEN_LINES.length)ovFinish(!blocked)};
+  u.onend=()=>{if(++n==OPEN_LINES.length)ovFinish(!blocked)};
+  S.speak(u)})}
+function openVoice(){
+ if(ovDone||ovBusy||document.hidden||!AU.sfx)return;ovBusy=true;
+ const a=new Audio('open-voice.mp3');a.volume=Math.min(1,AU.vs);
+ a.onended=()=>ovFinish(true);
+ a.play().then(()=>ovDuck(true)).catch(e=>{ // no file -> use the phone's voice;  blocked by autoplay -> wait for the first tap
+  if(e&&e.name=='NotAllowedError')ovFinish(false);else ovSpeak()})}
+addEventListener('load',()=>setTimeout(openVoice,300));
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!ovDone)openVoice()},{passive:true}));
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
