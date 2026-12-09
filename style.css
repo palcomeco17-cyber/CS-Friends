@@ -133,3 +133,15 @@ button:disabled{opacity:.4}
 .uSide .r button{width:auto;flex:1}
 button:disabled{opacity:.4}
 #tp{width:40px;height:40px;font-size:20px}
+
+/* loading screen */
+#ld{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 35%,#2b2f63 0,#0b1024 70%);display:flex;align-items:center;justify-content:center;transition:opacity .5s;pointer-events:auto;touch-action:none}
+#ld.out{opacity:0;pointer-events:none}
+#ldl{font-size:clamp(26px,8vh,54px);font-weight:900;letter-spacing:3px;text-align:center;line-height:1.1;color:#fd0;text-shadow:0 0 18px #f90,0 3px 0 #a40;animation:ldp 1.4s ease-in-out infinite}
+@keyframes ldp{50%{transform:scale(1.05)}}
+#ldh{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:22px;font-weight:bold;animation:ldp .9s ease-in-out infinite}
+#ldbt{position:absolute;left:6%;right:6%;bottom:max(14px,env(safe-area-inset-bottom))}
+#ldx{font-size:12px;opacity:.75;text-align:center;margin-bottom:6px}
+#ldr{display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin-bottom:3px}
+#ldbar{height:10px;border-radius:6px;background:#0008;border:2px solid #fd0a;overflow:hidden}
+#ldb{height:100%;width:0;background:linear-gradient(90deg,#f90,#fd0);box-shadow:0 0 10px #fd0}

@@ -2034,32 +2034,49 @@ function tpUpdate(dt){
 $('tp').classList.toggle('on',tpv);
 
 
-// ================= OPENING VOICE =================
-// When the app opens, a funny voice says: "Open na!! Ano jay?!!! Hahaha!!! Arayyyy kooooo!!!!!"
-// 1) If you add a recording named  open-voice.mp3  next to index.html, that file is played instead (your own voice / meme audio).
-// 2) Otherwise the phone's built-in text-to-speech says it (Filipino voice if the phone has one).
-// Browsers only allow sound after a touch, so if it is blocked at load it plays on your FIRST tap. It plays once per app open.
-// It follows Settings > Sound (OFF = silent) and the 🔊 volume slider. The background music gets quieter while it talks.
+// ================= LOADING SCREEN + OPENING VOICE (MLBB style) =================
+// The game menu stays hidden behind a loading screen. The loading bar at the bottom fills while the voice
+// "Open na!! Ano jay?!!! Hahaha!!! Arayyyy kooooo!!!!!" plays, and the app opens ONLY after the voice has finished.
+// Put your own recording named  open-voice.mp3  next to index.html to use it instead of the phone's text-to-speech.
+// Browsers need one tap before any sound, so if it is blocked the screen shows "TAP TO START".
+// Sound OFF in Settings = no voice, the bar just fills quickly.
 const OPEN_LINES=[['Open na!',1.15,1.25],['Ano jay?!',1.4,1.35],['Hahaha! Hahaha!',1.5,1.5],['Arayyyy kooooo!!!',1.7,1.0]]; // [text, pitch, rate]
-let ovDone=false,ovBusy=false;
+const LDTIPS=['Tip: Hold the fire button to auto-scope with the sniper','Tip: Slide 🛷 to dodge bullets','Tip: Find weapons on the ground in Battle Royale','Tip: Add friends with a 4-digit room code','Tip: Customize your buttons in Settings → Edit Controls'];
+let ovDone=false,ovBusy=false,ovBlocked=false,ldP=0,ldS=0,ldDur=5500,ldGone=false,ldT0=performance.now();
 const ovDuck=on=>{if(!AU.ctx||!AU.mg)return;if(on)AU.mg.gain.value=AU.mus?AU.vm*.1:0;else applyVol()};
-function ovFinish(ok){ovBusy=false;ovDuck(false);if(ok)ovDone=true}
+function ovStarted(d){ldS=performance.now();if(d)ldDur=d;ovBlocked=false}
+function ovFinish(ok){ovBusy=false;ovDuck(false);if(ok)ovDone=true;else ovBlocked=true}
 function ovSpeak(){
  const S=window.speechSynthesis;if(!S||!window.SpeechSynthesisUtterance)return ovFinish(true);
  const vs=S.getVoices(),v=vs.find(x=>/^(fil|tl)/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang))||null;
- let blocked=false,n=0;S.cancel();
- OPEN_LINES.forEach(([t,p,r],i)=>{const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';
+ let blocked=false,n=0,st=0;S.cancel();
+ OPEN_LINES.forEach(([t,p,r])=>{const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';
   u.pitch=p;u.rate=r;u.volume=Math.min(1,AU.vs);
-  u.onstart=()=>{ovDuck(true)};
+  u.onstart=()=>{if(!st){st=1;ovStarted(5500);ovDuck(true)}};
   u.onerror=e=>{if(e.error=='not-allowed')blocked=true;if(++n==OPEN_LINES.length)ovFinish(!blocked)};
   u.onend=()=>{if(++n==OPEN_LINES.length)ovFinish(!blocked)};
-  S.speak(u)})}
+  S.speak(u)});
+ setTimeout(()=>{if(!st&&ovBusy&&!blocked)ovFinish(true)},4000)} // voice never started -> do not get stuck
 function openVoice(){
- if(ovDone||ovBusy||document.hidden||!AU.sfx)return;ovBusy=true;
- const a=new Audio('open-voice.mp3');a.volume=Math.min(1,AU.vs);
+ if(ovDone||ovBusy||document.hidden)return;
+ if(!AU.sfx){ovDone=true;return}
+ ovBusy=true;const a=new Audio('open-voice.mp3');a.volume=Math.min(1,AU.vs);
+ a.onloadedmetadata=()=>{if(isFinite(a.duration))ldDur=a.duration*1000};
  a.onended=()=>ovFinish(true);
- a.play().then(()=>ovDuck(true)).catch(e=>{ // no file -> use the phone's voice;  blocked by autoplay -> wait for the first tap
+ a.play().then(()=>{ovStarted(isFinite(a.duration)?a.duration*1000:6000);ovDuck(true)}).catch(e=>{
   if(e&&e.name=='NotAllowedError')ovFinish(false);else ovSpeak()})}
-addEventListener('load',()=>setTimeout(openVoice,300));
-['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!ovDone)openVoice()},{passive:true}));
-if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+function ldClose(){if(ldGone)return;ldGone=true;const L=$('ld');L.classList.add('out');setTimeout(()=>L.remove(),600)}
+function ldTick(){
+ if(ldGone)return;const now_=performance.now();let tg;
+ if(ovDone)tg=100;
+ else if(ldS)tg=Math.min(92,8+(now_-ldS)/ldDur*84);
+ else tg=Math.min(ovBlocked?20:35,(now_-ldT0)/60);
+ if(now_-ldT0>30000&&!ovBusy)ovDone=true; // safety: never stay stuck on the loading screen
+ ldP+=(tg-ldP)*(ovDone?.25:.08);if(ldP>99.5)ldP=100;
+ $('ldb').style.width=ldP+'%';$('ldp').textContent=Math.floor(ldP)+'%';
+ $('ldh').classList.toggle('h',!(ovBlocked&&!ovDone));
+ $('ldt').textContent=ovDone?'Ready!':ovBlocked?'Waiting for you...':'Loading resources...';
+ if(ldP>=100)setTimeout(ldClose,350);else setTimeout(ldTick,40)}
+{const t=$('ldx');if(t)t.textContent=LDTIPS[Math.floor(Math.random()*LDTIPS.length)];ldTick();
+ addEventListener('load',()=>setTimeout(openVoice,250));
+ ['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!ovDone&&!ovBusy)openVoice()},{passive:true}))}
