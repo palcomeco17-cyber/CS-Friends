@@ -37,8 +37,8 @@ button.go{background:#c60;border-color:#f90}
 #jp{position:fixed;width:64px;height:64px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:26px;pointer-events:auto}
 #hb,#st{position:absolute;top:34px;width:44px;height:44px;border-radius:50%;background:#0006;border:2px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:19px;pointer-events:auto;z-index:6}
 #hb{right:66px}#st{right:14px}
-#gl,#sm,#cr,#sd{position:fixed;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
-#cr.on,#sd.on{background:#f904;border-color:#f90}
+#gl,#sm,#cr,#sd,#tp{position:fixed;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+#cr.on,#sd.on,#tp.on{background:#f904;border-color:#f90}
 .cc.z{opacity:.4}
 .bd{position:absolute;right:-4px;top:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c60;font-size:12px;line-height:18px;text-align:center}
 /* history: non-blocking, touches pass through to the game */
@@ -131,3 +131,4 @@ button:disabled{opacity:.4}
 .uSide button{width:100%}
 .uSide .r button{width:auto;flex:1}
 button:disabled{opacity:.4}
+#tp{width:40px;height:40px;font-size:20px}
