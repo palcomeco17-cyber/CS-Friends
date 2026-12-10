@@ -644,7 +644,7 @@ function plate(g,name,hp,ar,team){const P=g.userData.pl;if(!P)return;
 const pname=id=>id=='h'?(NM.H||'Host'):(NM['P'+id]||'P'+String(id).slice(-3));
 const myAr=()=>Math.min(100,cheat&&shield>0?shield:inv.armor?100:0);
 function botKit(b){ // loadout + role + tactic per round
- const SK=DF[diff].sk;if(DF[diff].ex){b.hp=200;b.ar=1;b.gun=1}b.y=b.y||0;b.vy=0;b.jt=1+Math.random()*2;b.st=0;b.sd=1;b.rt=0;b.ucd=2+Math.random()*3;
+ const SK=DF[diff].sk;if(DF[diff].ex){b.hp=200;b.ar=1;b.gun=BR&&!FFA?0:1}b.y=b.y||0;b.vy=0;b.jt=1+Math.random()*2;b.st=0;b.sd=1;b.rt=0;b.ucd=2+Math.random()*3;
  b.role=wm=='sn'?'sn':wm=='kn'?'rf':(SK&&Math.random()<SK.sn?'sn':'rf');b.gl=SK&&b.role=='rf'&&wm=='all'?SK.gl:0;b.sm=SK&&wm=='all'?SK.sm:0;
  b.last=null;b.path=[];b.pt=0;b.gx=1e9;b.gz=1e9;b.pg=null;b.pgt=0;b.rc=0;b.ws=false;b.vt=Math.random()*.12;b.vis=null;
  b.sns=Math.random();b.via=null;b.fl=0;b.hold=8;b.tac=['rush','flank','lurk'][(b.i||0)%3];
@@ -1044,7 +1044,7 @@ function brFinalize(){
  for(let k=0;k<(FFA?Math.max(0,brN-1-conns.length):brN);k++){const s0=FFA?brSpawn(20):[5000,5000],t=Math.random()<.5?0:1,hh=Math.floor(Math.random()*HERO[t].length);
   const b=botKit({i:k,team:1,hero:hh,mt:t,m:soldier(t,hh,{i:k}),x:s0[0],z:s0[1],y:0,ry:Math.random()*6.28,hp:100,cd:1+Math.random()});
   b.tg=null;b.lm=null;b.sx=Math.random()<.5?1:-1;b.sT=1+Math.random()*2;b.stk=0;b.sx2=1;b.px=b.x;b.pz=b.z;b.pt2=Math.random()*.5;b.m4=Math.random()<.5;if(!FFA){b.pl=1;b.jt=2+Math.random()*(PLT-5)}bots.push(b)}
-  if(!FFA){const nf=Math.max(0,brSq-1-conns.filter(c=>!rp[c.peer].foe).length);for(let q=0;q<nf;q++){const hh=Math.floor(Math.random()*HERO[0].length),ix=bots.length,   b=botKit({i:ix,team:0,hero:hh,mt:0,m:soldier(0,hh,{i:ix}),x:5000,z:5000,y:0,ry:Math.random()*6.28,hp:100,cd:1+Math.random()});   b.tg=null;b.lm=null;b.sx=Math.random()<.5?1:-1;b.sT=1+Math.random()*2;b.stk=0;b.sx2=1;b.px=b.x;b.pz=b.z;b.pt2=Math.random()*.5;b.m4=Math.random()<.5;b.pl=1;b.jt=0;b.gun=1;b.ox=(Math.random()-.5)*16;b.oz=(Math.random()-.5)*16;bots.push(b)}}
+  if(!FFA){const nf=Math.max(0,brSq-1-conns.filter(c=>!rp[c.peer].foe).length);for(let q=0;q<nf;q++){const hh=Math.floor(Math.random()*HERO[0].length),ix=bots.length,   b=botKit({i:ix,team:0,hero:hh,mt:0,m:soldier(0,hh,{i:ix}),x:5000,z:5000,y:0,ry:Math.random()*6.28,hp:100,cd:1+Math.random()});   b.tg=null;b.lm=null;b.sx=Math.random()<.5?1:-1;b.sT=1+Math.random()*2;b.stk=0;b.sx2=1;b.px=b.x;b.pz=b.z;b.pt2=Math.random()*.5;b.m4=Math.random()<.5;b.pl=1;b.jt=0;b.gun=0;b.ox=(Math.random()-.5)*16;b.oz=(Math.random()-.5)*16;bots.push(b)}}
  if(FFA){conns.forEach(c=>c.send({t:'shop',team:0,sp:rp[c.peer].sp}));toShop(0);yaw=Math.random()*6.28}
  else{conns.forEach(c=>c.send({t:'shop',team:rp[c.peer].team|0,sp:rp[c.peer].sp,ns:1}));brNoShop()}
 }
@@ -1052,7 +1052,7 @@ function brFinalize(){
 function brNoShop(){
  myTeam=0;me.vy=0;me.pr=0;me.sl=null;me.am=null;me.slc=0;yaw=Math.random()*6.28;
  $('s7').classList.add('h');pv&&bg.remove(pv);pv=null;$('s6').classList.add('h');
- inv={prim:null,armor:false,money:0,gl:0,sm:0};am={};cur=0;rl=0;buy=true;ph=2;buyT=0;wDis=-1;wCand=-1;wHint=0;setGun();
+ inv={prim:null,armor:false,money:0,gl:0,sm:0};am={};cur=FFA?0:2;rl=0;buy=true;ph=2;buyT=0;wDis=-1;wCand=-1;wHint=0;setGun();
  if(isHost){hostRdy=true;endBuy()}}
 // ---- the closing zone ----
 function brPick(){const Z=brZ,nr=BRZ.r[Z.i+1];if(nr==null){Z.nr=null;return}
@@ -1158,7 +1158,7 @@ function brBots(dt){
   if(b.air){if(b.team==0)b.ld=[me.x+b.ox,me.z+b.oz];botAir(b,dt);continue}
   if(b.dn)continue; // knocked down: lies still
   b.cd-=dt;b.vt-=dt;b.pgt-=dt;b.rc-=dt;b.sT-=dt;b.pt2-=dt;if(D.ex)b.ht=(b.ht==null?12:b.ht)-dt; // extreme: loots ~12s after landing, then hunts
-  if(!FFA&&!b.gun){b.gt=(b.gt||0)+dt;if(b.gt>40+(b.i%7)*6)b.gun=1}
+  // (removed: free gun after 40s) bots must loot a gun like everyone else
   // --- look around (staggered): nearest enemies first, line of sight on the closest few ---
   if(b.vt<=0){b.vt=.25+Math.random()*.15;const cand=[];
    for(const h of hum)if(b.team!=0||(h.e!==me&&h.e.team==1)){const d=Math.hypot(h.e.x-b.x,h.e.z-b.z);if(d<VR)cand.push({d:d*(D.ex?.35:1),m:h.m})}
@@ -1225,11 +1225,11 @@ function brBots(dt){
 }
 
 // ---------- weapons & shop ----------
-const wp=()=>cur==3&&cheat?WD.kriss:cur==4&&cheat?WD.cpist:cur==2?WD.knife:cur==1&&inv.prim?WD[inv.prim]:WD[myTeam?'glock':'usp'];
+const wp=()=>cur==3&&cheat?WD.kriss:cur==4&&cheat?WD.cpist:cur==2?WD.knife:cur==1&&inv.prim?WD[inv.prim]:(BR&&!FFA)?WD.knife:WD[myTeam?'glock':'usp']; // BR: no free pistol, loot one
 const WA=()=>am[wp().id]||(am[wp().id]={m:wp().mag,r:wp().res});
 function reload(){const W=wp(),a=WA();if(rl>0||a.m>=W.mag)return;if(a.r<=0){if(BR&&!W.knife&&(me.ap||0)>0){me.ap--;a.r=W.res;toast('🔫 Ammo pack used',1.2)}else return}rl=W.rt;scoped=false;sfx('reload')}
-function setCur(c){if(c==3||c==4){if(!cheat)return}else if(wm=='kn')c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
-const swap=()=>{const o=(wm=='kn'?[2]:BR&&!FFA?(inv.prim?[1,0]:[0,2]):(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3,4]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
+function setCur(c){if(c==3||c==4){if(!cheat)return}else if(wm=='kn'||(BR&&!FFA&&c==0))c=2;if(c==1&&!inv.prim)return;if(cur!=c)sfx('swap');cur=c;rl=0;scoped=false;setGun()}
+const swap=()=>{const o=(wm=='kn'?[2]:BR&&!FFA?(inv.prim?[1,2]:[2]):(inv.prim?[1,0,2]:[0,2])).concat(cheat?[3,4]:[]);setCur(o[(o.indexOf(cur)+1)%o.length])};
 function setGun(){
  const W=wp(),G=GP[W.id];gun.clear();gun.userData.glow=null;
  const SK=curSkin(W.id),gl=[],CZ=Math.PI/2,P0=G.p[0],kn=!!W.knife;
@@ -1434,7 +1434,7 @@ addEventListener('touchstart',e=>{if(!running||buy||editing||panel)return;for(co
  if(id=='sw')swap();
  else if(id=='rl')reload();
  else if(id=='sp')toggleScope();
- else if(id=='kn')setCur(cur==2?(inv.prim?1:0):2);
+ else if(id=='kn')setCur(cur==2?(inv.prim?1:BR&&!FFA?2:0):2);
  else if(id=='fb'){fire=true;fid=t.identifier}
  else if(id=='jp')jump();
  else if(id=='pa')chute();
@@ -1846,7 +1846,7 @@ function cheatApply(){ // give / refill everything (also called at the start of 
  shield=KSHIELD;am.kriss={m:WD.kriss.mag,r:WD.kriss.res};am.cpist={m:WD.cpist.mag,r:WD.cpist.res};cur=3;rl=0;scoped=false;setGun()}
 function setCheat(on){
  if(on&&!cheat){cheat=true;cheatApply();toast('⭐ ON')}
- else if(!on&&cheat){cheat=false;shield=0;delete am.kriss;delete am.cpist;cur=wm=='kn'?2:(inv.prim?1:0);rl=0;scoped=false;setGun();toast('⭐ OFF')}
+ else if(!on&&cheat){cheat=false;shield=0;delete am.kriss;delete am.cpist;cur=wm=='kn'?2:(inv.prim?1:BR&&!FFA?2:0);rl=0;scoped=false;setGun();toast('⭐ OFF')}
  refCheat()}
 function refCheat(){$('chon').className=cheat?'on':'';$('choff').className=cheat?'':'on';$('chi').textContent=cheat?'ON':'OFF'}
 // secret: tap the ⚙ SETTINGS title -> 3 quick taps = cheat 1 panel, 5 quick taps = cheat 2 panel (no visible button anywhere)
@@ -2174,8 +2174,8 @@ function tpUpdate(dt){
  if(!tpM||tpM.parent!==bg||tpK!=myTeam+':'+myHero){if(tpM&&tpM.parent)tpM.parent.remove(tpM);tpM=soldier(myTeam,Math.min(myHero|0,HERO[myTeam].length-1),{});tpK=myTeam+':'+myHero;tpG=null;tpGK=''}
  const on=TP();tpM.visible=on;if(!on)return;
  const lo=lowP();tpM.position.set(me.x,me.y||0,me.z);tpM.rotation.y=yaw+Math.PI;tpM.scale.set(1,lo?.4:1,lo?1.5:1);walkAnim(tpM,me.x,me.z,dt);
- const W=wp(),k=W.id+':'+(INV.eq[W.id]||'');
- if(k!==tpGK){tpGK=k;if(tpG)tpM.remove(tpG);tpG=GP[W.id]?lobGun(W.id,INV.eq[W.id]||''):null;if(tpG){tpG.position.set(-.28,1.1,.45);tpG.rotation.y=Math.PI;tpM.add(tpG)}}}
+ const W=wp(),fly=BR&&!FFA&&(me.pl||me.chute||inAir()),k=fly?'chute':W.id+':'+(INV.eq[W.id]||'');
+ if(k!==tpGK){tpGK=k;if(tpG)tpM.remove(tpG);tpG=fly?null:GP[W.id]?lobGun(W.id,INV.eq[W.id]||''):null;if(tpG){tpG.position.set(-.28,1.1,.45);tpG.rotation.y=Math.PI;tpM.add(tpG)}}}
 $('tp').classList.toggle('on',tpv);
 
 
