@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),T=THREE,touch='ontouchstart' in window;
 const show=id=>{['s1','s2','s3','s4','s5','s6','s7','s8','s11','s12','s14','s15','s17','s21','s22'].forEach(s=>$(s).classList.toggle('h',s!=id));if(window.mnReady)mnSet(id)};
 let pendNext=null; // what to do after the player typed a name
+const RST={}; // id -> last time that player fired (so their gun is raised, not carried low)
 let bagOpen=false,bagSel='',bagSig2=''; // Battle Royale bag panel state
 
 // ---------- player name ----------
@@ -392,9 +393,10 @@ function vmMove(dt){
  let dy=yaw-gv.yw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const dp=pitch-gv.pt;gv.yw=yaw;gv.pt=pitch;const q=Math.min(1,9*dt);
  gv.sx+=(Math.max(-.05,Math.min(.05,-dy/Math.max(dt,.001)*.012))-gv.sx)*q;gv.sy+=(Math.max(-.035,Math.min(.035,dp/Math.max(dt,.001)*.01))-gv.sy)*q;
  let off=0;if(rl>0){const W=wp();off=Math.sin(Math.max(0,Math.min(1,1-rl/(W.rt||1)))*Math.PI)}
- gun.position.x=.25+Math.sin(gv.bt)*.014*gv.k+gv.sx;
- gun.position.y=-.22-Math.abs(Math.cos(gv.bt))*.016*gv.k+Math.sin(now*1.7)*.0025+gv.sy-off*.14;
- gun.rotation.z=-gv.sx*1.8+off*.45;gun.rotation.y=gv.sx*1.4-off*.35}
+ const rb=gv.k*(fire?.4:1);
+ gun.position.x=.25+Math.sin(gv.bt)*.026*rb+gv.sx;
+ gun.position.y=-.22-Math.abs(Math.cos(gv.bt))*.032*rb+Math.sin(now*1.7)*.0025+gv.sy-off*.14;
+ gun.rotation.z=-gv.sx*1.8+off*.45+Math.sin(gv.bt)*.05*rb;gun.rotation.y=gv.sx*1.4-off*.35+Math.cos(gv.bt)*.035*rb}
 function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();placeAll()}rs();onresize=rs;
 let mg,bg,solids=[],walls=[],floors=[];
 function loadMap(i){
@@ -533,7 +535,7 @@ const KHG=(()=>{const g=new T.SphereGeometry(1,22,16),p=g.attributes.position,u=
 let kLast=null;const KAr={};
 function kBuild(H,ng){
  const V=new T.Vector3(),NV=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(),M=new T.Matrix4(),SC=new T.Vector3(),NM=new T.Matrix3(),UP=new T.Vector3(0,1,0);
- const OR={g:[0,0,0],hl:[-.13,.9,0],hr:[.13,.9,0],kl:[-.13,.45,0],kr:[.13,.45,0]},BK={};
+ const OR={ar:[0,1.45,0],g:[0,0,0],hl:[-.13,.9,0],hr:[.13,.9,0],kl:[-.13,.45,0],kr:[.13,.45,0]},BK={};
  let slot='g',hd=0;
  const add=(geo,mt,x,y,z,o)=>{o=o||{};
   if(o.q)Q.copy(o.q);else{E.set(o.rx||0,o.ry||0,o.rz||0);Q.setFromEuler(E)}
@@ -602,14 +604,19 @@ function kBuild(H,ng){
  tor(.1,.034,0,1.572,0,hc,{rx:1.5708,sz:.85});sph(.11,0,1.56,-.1,hc,{sx:1.15,sy:.55,sz:.75});            // hood resting on the shoulders
  if(H.sc!=null){const scm=kMat('knit',H.sc);if(H.fm&&H.hs=='lob'){tor(.086,.04,0,1.555,.01,scm,{rx:1.5708,sz:.9});tor(.08,.036,0,1.6,0,scm,{rx:1.5708,sz:.9})}else{cyl(.07,.082,.1,0,1.585,0,scm,{sz:.95});tor(.07,.017,0,1.635,0,scm,{rx:1.5708})}}
  if(H.ch){add(new T.TorusGeometry(.075,.0045,5,14,Math.PI),mtl,0,1.545,.168,{rz:Math.PI,rx:-.25});add(new T.TorusGeometry(.1,.0045,5,14,Math.PI),mtl,0,1.56,.162,{rz:Math.PI,rx:-.25});box(.02,.03,.008,0,1.445,.165,mtl)}
+// ---------- tactical backpack: main bag, top flap, front pocket, side pouches, bed roll, water bottle, shoulder + chest straps ----------
+ {const bpc=kLum(H.jc)>110?0x2e3428:0x6b5a3c,bpm=kMat('nylon',bpc),bpd=kMat('nylon',kCl(bpc,.72));slot='g';hd=0;
+  box(.34,.46,.17,0,1.28,-.245,bpm);box(.31,.15,.19,0,1.5,-.245,bpd);box(.27,.2,.07,0,1.2,-.355,bpd);
+  [-1,1].forEach(s=>{box(.06,.2,.1,s*.2,1.19,-.245,bpd);box(.045,.04,.4,s*.12,1.535,-.07,blk);box(.045,.42,.02,s*.11,1.32,.147,blk)});
+  cyl(.055,.055,.33,0,1.03,-.25,bpd,{rz:1.5708});cyl(.032,.032,.2,.2,1.2,-.245,mtl,{});box(.2,.02,.012,0,1.37,.152,blk)}
  // shoulders + arms holding a rifle
  const cuffM=jt=='field'?jd:jd,hand=H.gl?glv:skm;
  [-1,1].forEach(s=>{sph(.085,s*SX,1.5,0,jm,{sy:.95})});
  const arm=(a,b,c,hp)=>{limb(a,b,.074,.064,jm);sph(.066,b[0],b[1],b[2],jm);limb(b,c,.064,.052,jm);const w=lp(b,c,.82);limb(w,c,.057,.056,cuffM);sph(.052,hp[0],hp[1],hp[2],hand,{sy:.85,sz:1.25})};
- if(ng)kLast={jm,cuff:cuffM,hand,SX};else{
+ if(ng)kLast={jm,cuff:cuffM,hand,SX};else{slot='ar';hd=0;
  arm([SX,1.48,0],[.3,1.2,.12],[.1,1.17,.3],[.1,1.17,.3]);
  arm([-SX,1.48,0],[-.08,1.2,.22],[.1,1.2,.52],[.1,1.2,.52]);
- box(.07,.1,.6,.1,1.24,.46,gbk);box(.03,.03,.3,.1,1.26,.9,gb2);box(.04,.14,.06,.1,1.13,.4,gbk)}   // rifle (menu/lobby soldiers get real articulated arms + gun instead)
+ box(.07,.1,.6,.1,1.24,.46,gbk);box(.03,.03,.3,.1,1.26,.9,gb2);box(.04,.14,.06,.1,1.13,.4,gbk);slot='g'}   // rifle (menu/lobby soldiers get real articulated arms + gun instead)
  // ---------- head ----------
  hd=1;
  add(KHG,kFace(H),0,1.72,0,{sx:.115,sy:.136,sz:.117});
@@ -641,12 +648,13 @@ function kBuild(H,ng){
  // ---------- merge ----------
  return Object.keys(BK).map(k=>{const b=BK[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);return{geo:g,mt:b.mt,slot:b.slot,hd:b.hd}})}
 function soldier(team,hero,ud,ng){
- const t0=team||0,h0=HERO[t0][hero||0]?(hero||0):0,g=new T.Group(),hit=[],kk=t0+'_'+h0+(ng?'n':''),K=KH[kk]||(KH[kk]=kBuild(HERO[t0][h0],ng)),ka=ng?(KAr[kk]||(KAr[kk]=kLast)):null;
- const leg=sx=>{const hip=new T.Group();hip.position.set(sx*.13,.9,0);g.add(hip);const kn=new T.Group();kn.position.set(0,-.45,0);hip.add(kn);return[hip,kn]};
- const L=leg(-1),R=leg(1),par={g,hl:L[0],kl:L[1],hr:R[0],kr:R[1]};
+ const t0=team||0,h0=HERO[t0][hero||0]?(hero||0):0,g=new T.Group(),piv=new T.Group(),inn=new T.Group(),hit=[],kk=t0+'_'+h0+(ng?'n':''),K=KH[kk]||(KH[kk]=kBuild(HERO[t0][h0],ng)),ka=ng?(KAr[kk]||(KAr[kk]=kLast)):null;
+ piv.position.y=.9;inn.position.y=-.9;g.add(piv);piv.add(inn);const ar=new T.Group();ar.position.set(0,1.45,0);inn.add(ar); // piv = leans at the hips, ar = arms + rifle
+ const leg=sx=>{const hip=new T.Group();hip.position.set(sx*.13,.9,0);inn.add(hip);const kn=new T.Group();kn.position.set(0,-.45,0);hip.add(kn);return[hip,kn]};
+ const L=leg(-1),R=leg(1),par={g:inn,ar,hl:L[0],kl:L[1],hr:R[0],kr:R[1]};
  K.forEach(e=>{const m=new T.Mesh(e.geo,e.mt);m.castShadow=true;m.userData=e.hd?{...ud,h:1}:ud;par[e.slot].add(m);hit.push(m)});
  // floating name + life + armor (real players/bots only, not the hero preview)
- g.userData.hit=hit;g.userData.ka=ka;g.userData.an={x:0,z:0,init:0,ph:0,a:0,s:0,L,R};
+ g.userData.hit=hit;g.userData.ka=ka;g.userData.inn=inn;g.userData.an={x:0,z:0,init:0,ph:0,a:0,s:0,aim:0,L,R,piv,ar};
  if(ud&&(ud.i!=null||ud.pid!=null)){const cv=document.createElement('canvas');cv.width=256;cv.height=80;const tx=new T.CanvasTexture(cv),
   sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));sp.raycast=()=>{};sp.position.y=2.2;sp.scale.set(1.5,.47,1);g.add(sp);g.userData.pl={s:sp,cv,tx,k:''};
   const eg=new T.BoxGeometry(.8,1.95,.5),ef=new T.Mesh(eg,new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.28,depthTest:false,depthWrite:false})),el=new T.LineSegments(new T.EdgesGeometry(eg),new T.LineBasicMaterial({color:0xff4040,depthTest:false}));
@@ -658,10 +666,25 @@ function espSet(g,en){const E=g.userData.esp,P=g.userData.pl,on=(cheat||cheat2)&
 // walking: speed is estimated from position changes (smoothed) -> stride phase + amplitude
 function applyWalk(P){const sw=Math.sin(P.ph),cw=Math.cos(P.ph),A=P.a;
  P.L[0].rotation.x=-sw*A;P.R[0].rotation.x=sw*A;P.L[1].rotation.x=Math.max(0,cw)*A*1.3;P.R[1].rotation.x=Math.max(0,-cw)*A*1.3}
-function walkAnim(g,x,z,dt){const P=g.userData.an;if(!P)return;
+function walkAnim(g,x,z,dt,aim){const P=g.userData.an;if(!P)return;
  if(!P.init){P.init=1;P.x=x;P.z=z;return}
- const d=Math.hypot(x-P.x,z-P.z);P.x=x;P.z=z;const sp=Math.min(12,d/Math.max(dt,.001));
- P.s+=(sp-P.s)*Math.min(1,dt*6);P.ph+=P.s*dt*2.3;P.a+=(Math.min(.8,P.s*.13)-P.a)*Math.min(1,dt*10);applyWalk(P)}
+ const d=Math.hypot(x-P.x,z-P.z);P.x=x;P.z=z;const sp=Math.min(14,d/Math.max(dt,.001));
+ P.s+=(sp-P.s)*Math.min(1,dt*6);
+ const run=Math.min(1,P.s/6.5);                                    // 0 = standing .. 1 = full sprint
+ P.ph+=P.s*dt*(2.3+run*.6);P.a+=(Math.min(.95,P.s*.14)-P.a)*Math.min(1,dt*10);applyWalk(P);
+ if(!P.piv)return;
+ const sw=Math.sin(P.ph),cw=Math.cos(P.ph),k=Math.min(1,dt*9);
+ P.aim+=((aim?1:0)-P.aim)*Math.min(1,dt*8);const ai=P.aim;
+ // body: leans forward from the hips like a real runner, shoulders twist against the stride, small bounce
+ P.piv.rotation.x+=(run*(.3-.17*ai)-P.piv.rotation.x)*k;
+ P.piv.rotation.y=-sw*.17*run*(1-.6*ai);
+ P.piv.position.y=.9+Math.cos(2*P.ph)*.028*run;
+ P.L[0].rotation.x-=P.piv.rotation.x*.9;P.R[0].rotation.x-=P.piv.rotation.x*.9;   // feet stay under the body
+ // arms + rifle: carried low and bobbing while running, raised steady when shooting
+ const A=P.ar;
+ A.rotation.x=(.34*(1-ai)+Math.sin(2*P.ph)*.05)*run+Math.sin(now*1.7)*.006;
+ A.rotation.z=sw*.08*run*(1-.5*ai);A.rotation.y=sw*.05*run;
+ A.position.set(sw*.035*run,1.45-Math.abs(cw)*.04*run,0)}
 // enemy = RED life bar, teammates = green (by health). Armor = blue.
 function plate(g,name,hp,ar,team){const P=g.userData.pl;if(!P)return;
  const en=FFA||team!=myTeam?1:0,h=Math.max(0,Math.round(hp)),a=Math.max(0,Math.round(ar||0)),k=name+'|'+h+'|'+a+'|'+en,sy=g.scale.y||1;
@@ -945,7 +968,7 @@ function ubots(dt){
    if(A>1&&A<Ee&&!see&&b.hw>0){const m=al.filter(e=>e.team==b.team&&e.k!='b'+b.i);let cx=0,cz=0;m.forEach(e=>{cx+=e.x;cz+=e.z});if(m.length)rgp=[cx/m.length,cz/m.length]}
    else if(A>=Ee||see)b.hw=10}
   const g0=gh(b.x,b.z,b.y,!(b.cl||b.y>1)),air=b.y>g0+.05,ST=(MAPS[map]&&MAPS[map].st)||[];
-  let dx=0,dz=0,sp=D.spd,face=true,dir=null,og=null;
+  let dx=0,dz=0,sp=D.spd*(wm=='kn'?1.22:1),face=true,dir=null,og=null;
   // --- ramp: hard/super bots go up/down to the second floor ---
   if(ST.length&&!b.nest&&b.rt<=0&&!see&&(SK||b.y>2.5||b.cl||b.dn)){
    const tUp=known&&(b.last.y||0)>2,hi=b.y>2.5,near=(k)=>{let q=0,m=1e9;ST.forEach((s,i)=>{const d=Math.hypot(s[k]-b.x,s[k+1]-b.z);if(d<m){m=d;q=i}});return q};
@@ -1209,7 +1232,7 @@ function brBots(dt){
   if(b.vh){botDrive(b,dt,t,bd,hum);continue}
   // --- where to go ---
   const nv=(x,z)=>{const l=Math.hypot(x,z)||1;return[x/l,z/l]};
-  let dx=0,dz=0,sp=D.spd;
+  let dx=0,dz=0,sp=D.spd*(wm=='kn'?1.22:1);
   let vs=null;if(!t&&!b.rv&&!(b.amb>now))vs=botSeekVeh(b,dt,hum,Z,nv);
   const tx=Z.nr!=null?Z.nx:Z.cx,tz=Z.nr!=null?Z.nz:Z.cz,tr=Z.nr!=null?Z.nr:Z.r;
   const outNow=Math.hypot(b.x-Z.cx,b.z-Z.cz)>Z.r-4,outNext=(Z.st!='wait'||Z.t<10)&&Math.hypot(b.x-tx,b.z-tz)>tr-6;
@@ -1429,7 +1452,7 @@ const inSmoke=(a,b)=>smk.some(s=>s.t>.4&&s.t<SMLIFE-1&&segHit(a,b,s));
 function fxSend(m){if(isHost)conns.forEach(c=>c.open&&c.send(m));else if(hostConn&&hostConn.open)hostConn.send(m)}
 function fxRecv(d,from){
  if(d.t=='exp')addBoom(d.x,d.y,d.z);else if(d.t=='smk')addSmoke(d.x,d.y,d.z);
- else if(d.t=='shot'){const q=rp[d.id];if(q){sfx(d.w,q.x,q.z);if(BR)noise(q.x,q.z,'P'+d.id)}}
+ else if(d.t=='shot'){RST[d.id]=now;const q=rp[d.id];if(q){sfx(d.w,q.x,q.z);if(BR)noise(q.x,q.z,'P'+d.id)}}
  else if(d.t=='bsh')sfx(d.k,d.x,d.z);
  else if(d.t=='vh'||d.t=='vd'||d.t=='vs')vehRecv(d);
  else if(d.t=='bh')(d.h||[]).slice(0,12).forEach(q=>addHole(q[0],q[1],q[2],q[3],q[4],q[5],1));
@@ -1607,7 +1630,7 @@ function move(dt){
   const ox=me.x,oz=me.z;me.x+=S.dx*v*dt;me.z+=S.dz*v*dt;col(me,.4);
   if(S.t>=SLD||!gnd||(S.t>.15&&Math.hypot(me.x-ox,me.z-oz)<v*dt*.3)){me.sl=null;me.slc=.8}
  }else{
-  const v=(me.pr?2.64:7.2)*((me.y||0)>gh(me.x,me.z,me.y||0)+3?1.8:1)*dt/L;me.x+=ix*v;me.z+=iz*v;   // +20% speed (was 6 / 2.2)
+  const v=(me.pr?2.64:7.2)*(wp().knife?1.22:1)*((me.y||0)>gh(me.x,me.z,me.y||0)+3?1.8:1)*dt/L;me.x+=ix*v;me.z+=iz*v;   // +20% speed (was 6 / 2.2)
   if(me.am){if(gnd&&(me.vy||0)<=0)me.am=null;else{me.x+=me.am.dx*me.am.v*dt;me.z+=me.am.dz*me.am.v*dt;me.am.v*=Math.max(0,1-.5*dt)}}
   col(me,.4)}
  me.vy=(me.vy||0)-14*dt;if(me.vy<-45)me.vy=-45;if(me.chute&&me.vy<-2.4)me.vy=-2.4; // parachute open = slow, safe fall
@@ -2285,16 +2308,16 @@ function loop(t){
   if(isHost&&!buy)BR?brBots(dt):ubots(dt);
   bots.forEach(b=>{b.m.position.set(b.x,b.y||0,b.z);b.m.rotation.y=b.ry;b.m.scale.set(1,b.sl?.4:1,b.sl?1.5:1);
    espSet(b.m,b.hp>0&&(FFA||b.team!=myTeam));
-   if(BR){const ex=b.x-me.x,ez=b.z-me.z,nr=ex*ex+ez*ez<16900;b.m.visible=b.hp>0&&nr&&!b.pl&&!b.vh;if(nr){plate(b.m,b.team==0?'Ally '+HERO[0][b.hero||0].n:'Bot '+(b.i+1),b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt)}}  // far bots are hidden = fewer draw calls
-   else{b.m.visible=b.hp>0;plate(b.m,HERO[b.team][b.hero||0].n,b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt)}});
-  if(ph!=1){updRemotes();for(const id in rm){walkAnim(rm[id],rm[id].position.x,rm[id].position.z,dt);const q=rp[id];espSet(rm[id],!!q&&q.hp>0&&!q.gh&&(FFA||q.team!=myTeam))}}
+   if(BR){const ex=b.x-me.x,ez=b.z-me.z,nr=ex*ex+ez*ez<16900;b.m.visible=b.hp>0&&nr&&!b.pl&&!b.vh;if(nr){plate(b.m,b.team==0?'Ally '+HERO[0][b.hero||0].n:'Bot '+(b.i+1),b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt,b.tg||b.vis)}}  // far bots are hidden = fewer draw calls
+   else{b.m.visible=b.hp>0;plate(b.m,HERO[b.team][b.hero||0].n,b.hp,0,b.team);walkAnim(b.m,b.x,b.z,dt,b.tg||b.vis)}});
+  if(ph!=1){updRemotes();for(const id in rm){walkAnim(rm[id],rm[id].position.x,rm[id].position.z,dt,now-(RST[id]||-9)<1.2);const q=rp[id];espSet(rm[id],!!q&&q.hp>0&&!q.gh&&(FFA||q.team!=myTeam))}}
   acc+=dt;if(acc>.05){acc=0;net();renderKF();if(BR)updSc()}
   {const on=!BR&&!FFA&&ph==0&&!buy&&!rend;if(on){roundT=Math.max(0,roundT-dt);const s=Math.ceil(roundT);$('tm').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('tm').style.color=s<=30?'#f55':'#fff';if(isHost&&roundT<=0)endRound(-1)}$('tm').classList.toggle('h',!(!BR&&!FFA&&ph==0&&!buy))}
   if(isHost&&!buy){if(BR&&ph==0)sqPost(dt);trackKills();chk();svTick();if(BR&&ph==0)brTick(dt)}
   if(BR&&!isHost&&ph==0)brGuest(dt);
   ffaLoop(dt);
   if(me.hp>0&&!buy&&ph==0)recSnap(dt);
-  if(!deathTick(dt)){if(me.vh)vehCam();else if(TP())tpCam();else{cam.position.set(me.x,camH+(me.y||0),me.z);cam.rotation.set(pitch,yaw,0)}}
+  if(!deathTick(dt)){if(me.vh)vehCam();else if(TP())tpCam();else{const bb=scoped?0:Math.abs(Math.sin(gv.bt))*.035*gv.k,rr=scoped?0:Math.cos(gv.bt)*.006*gv.k;cam.position.set(me.x,camH+(me.y||0)+bb,me.z);cam.rotation.set(pitch,yaw,rr)}}
   tpUpdate(dt);
   gun.visible=ph!=1&&!scoped&&!dth&&!me.pl&&!me.vh&&!TP()&&!(BR&&!FFA&&(me.chute||inAir()));
   if(ph==1){cam.position.set(0,1.4,26.5);cam.rotation.set(-.05,0,0);if(pv){pv.rotation.y=Math.sin(now*.8)*.7;const P=pv.userData.an;if(P){P.ph+=dt*5;P.a=.6;applyWalk(P)}}}
@@ -2583,8 +2606,8 @@ function rigGrip(m){
 function rigStow(m,on){const rg=m.userData.rig;if(!rg||!rg.gun)return;if(on){const g=rg.gun;g.rotation.order='YXZ';g.rotation.set(1.25,0,.2);g.scale.setScalar(.72);g.position.set(.08,1.0,-.22)}else rigGrip(m)} // dancing: weapon slung on the back
 function rigChar(m,wid,skid){
  const ka=m.userData.ka;if(!ka)return null;
- const rg={A:mkArm(m,1,ka),B:mkArm(m,-1,ka),gun:null,wid:GP[wid]?wid:'ak',dn:null};m.userData.rig=rg;
- const gn=lobGun(rg.wid,skid);if(gn){m.add(gn);rg.gun=gn}
+ const IN=m.userData.inn||m,rg={A:mkArm(IN,1,ka),B:mkArm(IN,-1,ka),gun:null,wid:GP[wid]?wid:'ak',dn:null};m.userData.rig=rg;
+ const gn=lobGun(rg.wid,skid);if(gn){IN.add(gn);rg.gun=gn}
  rigGrip(m);return rg}
 function rigDance(m,i,dur){const rg=m.userData.rig;if(!rg||i<0||i>=DNF.length)return;rg.dn={i,t0:now,dur:dur||8};rigStow(m,true)}
 function rigStop(m){const rg=m&&m.userData.rig;if(rg&&rg.dn){rg.dn=null;rigStow(m,false)}}
@@ -2797,7 +2820,7 @@ function tpUpdate(dt){
  if(!running||!bg)return;
  if(!tpM||tpM.parent!==bg||tpK!=myTeam+':'+myHero){if(tpM&&tpM.parent)tpM.parent.remove(tpM);tpM=soldier(myTeam,Math.min(myHero|0,HERO[myTeam].length-1),{});tpK=myTeam+':'+myHero;tpG=null;tpGK=''}
  const on=TP()&&!me.vh&&!me.ps;tpM.visible=on;if(!on)return;
- const lo=lowP();tpM.position.set(me.x,me.y||0,me.z);tpM.rotation.y=yaw+Math.PI;tpM.scale.set(1,lo?.4:1,lo?1.5:1);walkAnim(tpM,me.x,me.z,dt);
+ const lo=lowP();tpM.position.set(me.x,me.y||0,me.z);tpM.rotation.y=yaw+Math.PI;tpM.scale.set(1,lo?.4:1,lo?1.5:1);walkAnim(tpM,me.x,me.z,dt,fire||scoped);
  const W=wp(),fly=BR&&!FFA&&(me.pl||me.chute||inAir()),k=fly?'chute':W.id+':'+(INV.eq[W.id]||'');
  if(k!==tpGK){tpGK=k;if(tpG)tpM.remove(tpG);tpG=fly?null:GP[W.id]?lobGun(W.id,INV.eq[W.id]||''):null;if(tpG){tpG.position.set(-.28,1.1,.45);tpG.rotation.y=Math.PI;tpM.add(tpG)}}}
 $('tp').classList.toggle('on',tpv);
