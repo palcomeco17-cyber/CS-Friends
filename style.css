@@ -165,3 +165,16 @@ button:disabled{opacity:.4}
 #mne button{text-align:left;padding:7px 14px;background:#000a;border-color:#ffc40088}
 #mne button:active{background:#c60}
 .uTC{color:#ffe9a8;text-shadow:0 0 10px #f90,0 0 26px #a40,0 2px 0 #000}
+
+/* Battle Royale: weapon bag (2 slots) */
+#wbag{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:7px;z-index:5;pointer-events:none}
+#wbag .ws{pointer-events:auto;position:relative;width:108px;padding:3px 5px 4px;border-radius:10px;background:linear-gradient(#000c,#000a);border:2px solid #555;text-align:center;transition:transform .12s,box-shadow .12s;box-sizing:border-box;min-height:62px}
+#wbag .ws.on{transform:translateY(-5px) scale(1.07);box-shadow:0 0 12px var(--c,#fff),inset 0 0 8px #fff2}
+#wbag .ws.empty{opacity:.55}
+#wbag .ws img{width:96px;height:34px;display:block;margin:0 auto}
+#wbag .ws .n{font:bold 10px/1.15 system-ui,sans-serif;color:#fff;white-space:nowrap}
+#wbag .ws .a{font:bold 11px/1.2 system-ui,sans-serif;color:#ffd84a}
+#wbag .ws .k{position:absolute;top:2px;left:6px;font:bold 10px system-ui,sans-serif;color:#bbb}
+#wbag .wg{display:flex;align-items:center;gap:3px;pointer-events:none}
+#wbag .wdr{pointer-events:auto;width:30px;height:44px;border-radius:9px;background:#000c;border:2px solid #c44;color:#fff;font:bold 15px/1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#wbag .wdr small{font-size:7px;color:#f99;margin-top:2px}
