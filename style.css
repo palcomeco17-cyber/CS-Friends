@@ -159,3 +159,9 @@ button:disabled{opacity:.4}
 @keyframes ldhalo{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes ldzap{0%,100%{text-shadow:0 0 18px #f90,0 3px 0 #a40}4%{text-shadow:0 0 6px #fff,0 0 26px #fe0,0 0 60px #fc0,0 3px 0 #a40}6%{text-shadow:0 0 10px #f90,0 3px 0 #a40}8%{text-shadow:0 0 8px #fff,0 0 34px #fe0,0 0 70px #fa0,0 3px 0 #a40}12%{text-shadow:0 0 18px #f90,0 3px 0 #a40}48%{text-shadow:0 0 6px #fff,0 0 28px #fe0,0 0 56px #fc0,0 3px 0 #a40}52%{text-shadow:0 0 18px #f90,0 3px 0 #a40}80%{text-shadow:0 0 6px #fff,0 0 40px #fe0,0 0 80px #fb0,0 3px 0 #a40}86%{text-shadow:0 0 18px #f90,0 3px 0 #a40}}
 #ldh,#ldbt{z-index:2}
+
+/* menu: emote panel + nicer title */
+#mne{position:absolute;left:10px;top:max(58px,calc(env(safe-area-inset-top) + 48px));display:flex;flex-direction:column;gap:6px;z-index:3;pointer-events:auto}
+#mne button{text-align:left;padding:7px 14px;background:#000a;border-color:#ffc40088}
+#mne button:active{background:#c60}
+.uTC{color:#ffe9a8;text-shadow:0 0 10px #f90,0 0 26px #a40,0 2px 0 #000}
