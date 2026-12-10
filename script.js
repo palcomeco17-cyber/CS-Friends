@@ -225,6 +225,7 @@ const placeAll=()=>ALLE.forEach(place);
 const jc=()=>{const c=LAY.jb||defC('jb');return[c[0]*innerWidth,c[1]*innerHeight]};
 const setKnob=()=>{const m=Math.hypot(joy.x,joy.y),k=m>1?1/m:1;$('jk').style.transform='translate('+joy.x*k*35+'px,'+joy.y*k*35+'px)'};
 let dragId=null;
+if(!document.getElementById('wbag')){const w=document.createElement('div');w.id='wbag';w.className='ex h';(document.getElementById('hud')||document.body).appendChild(w)} // works even if an old index.html is still cached
 ALLE.forEach(id=>{const e=$(id);
  e.addEventListener('pointerdown',ev=>{if(!editing)return;dragId=id;e.setPointerCapture&&e.setPointerCapture(ev.pointerId);ev.preventDefault()});
  e.addEventListener('pointermove',ev=>{if(!editing||dragId!=id)return;LAY[id]=[Math.max(.04,Math.min(.96,ev.clientX/innerWidth)),Math.max(.06,Math.min(.94,ev.clientY/innerHeight))];place(id)});
