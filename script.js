@@ -1950,7 +1950,50 @@ function wPrompt(){const el=$('wsw');if(!el)return;
  if(wShown!=wCand){wShown=wCand;const p=PU[wCand],id=wpk(p.k),W=WD[id],O=WD[wTgtId()];
   $('wst').innerHTML='<img src="'+wIcon(id,132,40)+'" style="display:block;margin:0 auto 2px"><b style="color:'+WTXT[WTIER[id]||0]+'">'+W.n+'</b> · '+W.d+(W.k>1?'x'+W.k:'')+' dmg · '+(p.am?p.am.m:W.mag)+' rounds<br><small>Replace your <b>'+O.n+'</b> (slot '+(cur==5&&inv.sec?2:1)+')?</small>';el.classList.remove('h')}}
 function wSwap(y){if(wCand<0)return;const i=wCand,p=PU[i];wCand=-1;wShown=-2;if(p&&p.on){if(y)grabGun(p);else wDis=i}wPrompt()}
-function mkPickup(x,y,z,k,ws){if(k=='box'){const m=mkCrateModel(x,y,z,ws||[]);return{x,y,z,k,m,on:1,ws:ws||[],by:m.position.y}}if(wpk(k)){const m=mkGunPickup(x,y,z,wpk(k));return{x,y,z,k,m,on:1,by:m.position.y}}const bg_=k[0]=='b'&&k.length==4,s=k=='drop'?1.2:bg_?.8:.55,m=new T.Mesh(new T.BoxGeometry(s,s,s),new T.MeshBasicMaterial({color:{med:0x33dd66,arm:0x3399ff,sup:0xffcc22,drop:0xff8800,bag1:0xdddddd,bag2:0xb060ff,bag3:0xff3355,ammo:0xc8a060,gren:0x99bb22}[k]}));m.position.set(x,y+.7,z);bg.add(m);return{x,y,z,k,m,on:1}}
+// ================= REALISTIC LOOT: medkit, heavy armor, backpacks Lv1-3, ammo box, grenades, supply crate, airdrop =================
+const ITI={med:['💊 Medkit','#5dff8a',0x33dd66,1.25],arm:['🦺 Heavy Armor','#6fb6ff',0x3399ff,1.2],sup:['🎁 Supply Crate','#ffd84a',0xffcc22,1.25],drop:['📦 AIRDROP','#ff9a3a',0xff8800,1],
+ bag1:['🎒 Bag Lv1 · 6 slots','#e4e4e4',0xdddddd,1.3],bag2:['🎒 Bag Lv2 · 10 slots','#c9a0ff',0xb060ff,1.3],bag3:['🎒 Bag Lv3 · 15 slots','#ff6b85',0xff3355,1.3],ammo:['🔫 Ammo Pack','#e6c27a',0xc8a060,1.2],gren:['💣 Grenades x2','#c8e63c',0x99bb22,1.25]};
+const ITC={};
+function itLabel(k){if(ITC['L'+k])return ITC['L'+k];const c=document.createElement('canvas');c.width=288;c.height=56;const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.68)';g.fillRect(0,0,288,56);g.strokeStyle=ITI[k][1];g.lineWidth=3;g.strokeRect(1.5,1.5,285,53);g.fillStyle=ITI[k][1];g.font='bold 22px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ITI[k][0],144,29);
+ return ITC['L'+k]=new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false})}
+function itGlow(col){return ITC['G'+col]||(ITC['G'+col]=new T.SpriteMaterial({map:GLOWT,color:col,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}))}
+function buildItem(k){const g=new T.Group(),S_=(c,m,r,e)=>gm(c,m,r,e==null?.6:e),
+ bx=(w,h,d,x,y,z,mt,rx,rz)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mt);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(rz)o.rotation.z=rz;o.castShadow=true;g.add(o);return o},
+ cy=(r1,r2,l,x,y,z,mt,ax)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,l,14),mt);o.position.set(x,y,z);if(ax=='x')o.rotation.x=1.5708;if(ax=='z')o.rotation.z=1.5708;o.castShadow=true;g.add(o);return o};
+ const DK=S_(0x2a2c30,.7,.4),GR=S_(0x9aa0a6,.9,.3,1),GOLD=S_(0xd4b24a,.9,.3,1);
+ if(k=='med'){const W=S_(0xf4f4f2,.05,.45),R=S_(0xd8232a,.1,.5);
+  bx(.6,.4,.22,0,0,0,W);bx(.62,.035,.24,0,.07,0,S_(0xd5d8dc,.1,.5));[.112,-.112].forEach(z=>{bx(.28,.075,.012,0,0,z,R);bx(.075,.28,.012,0,0,z,R)});
+  bx(.26,.05,.06,0,.24,0,DK);bx(.04,.09,.05,-.12,.2,0,DK);bx(.04,.09,.05,.12,.2,0,DK);[-.2,.2].forEach(x=>{bx(.05,.09,.02,x,.07,.115,GR);bx(.05,.09,.02,x,.07,-.115,GR)});
+  [-.3,.3].forEach(x=>[-.2,.2].forEach(y=>bx(.03,.03,.23,x,y*.9,0,S_(0xc9ccd0,.6,.4))))}
+ else if(k=='arm'){const O=S_(0x3b4634,.05,.85),P=S_(0x24272b,.6,.45),B=S_(0x2a67c9,.25,.5),F=S_(0x2f382a,.05,.9);
+  bx(.56,.62,.15,0,0,0,O);bx(.4,.46,.05,0,.02,.1,P);bx(.4,.46,.05,0,.02,-.1,P);bx(.4,.05,.052,0,.2,.1,B);bx(.12,.2,.16,-.2,.38,0,O);bx(.12,.2,.16,.2,.38,0,O);bx(.64,.14,.18,0,-.25,0,F);
+  for(let i=0;i<3;i++){bx(.12,.15,.06,-.16+i*.16,-.2,.14,O);bx(.1,.03,.065,-.16+i*.16,-.14,.14,DK)}bx(.1,.1,.02,0,.1,.13,GR)}
+ else if(k[0]=='b'&&k.length==4){const L=+k[3],C=[0xb9bdc2,0x7a4bd1,0xd2263d][L-1],Dk=[0x6b7076,0x4a2a8a,0x7a1424][L-1],z=[[.42,.52,.24],[.52,.64,.3],[.62,.78,.36]][L-1],w=z[0],h=z[1],d=z[2],F=S_(C,.02,.88,.35),FD=S_(Dk,.02,.88,.35),BLK=S_(0x1b1b1d,.2,.7);
+  bx(w,h,d,0,0,0,F);bx(w*1.03,h*.3,d*1.06,0,h*.36,0,FD);bx(w*.8,h*.4,d*.36,0,-h*.12,d*.62,F);bx(w*.8,.02,d*.37,0,-h*.12+h*.2,d*.62,FD);
+  bx(.05,h*.9,.03,-w*.28,0,-d*.52,BLK);bx(.05,h*.9,.03,w*.28,0,-d*.52,BLK);bx(w*.7,.012,.01,0,h*.2,d*.5,BLK);
+  if(L>=2){bx(w*.18,h*.4,d*.7,-w*.6,-h*.2,0,FD);bx(w*.18,h*.4,d*.7,w*.6,-h*.2,0,FD)}
+  if(L>=3){bx(w*.3,.04,.05,0,h*.54,0,BLK);bx(w*.55,h*.2,d*.3,0,h*.14,d*.7,FD);bx(.06,.04,.02,0,h*.3,d*.56,GOLD)}
+  for(let i=0;i<L;i++)bx(.07,.022,.012,(i-(L-1)/2)*.1,-h*.04,d*.8,GOLD)}
+ else if(k=='ammo'){const OL=S_(0x4b5230,.4,.6),Y=S_(0xe6c23a,.1,.6),BR=S_(0xc8a24a,.9,.3,1),CU=S_(0xb5651d,.8,.35,1);
+  bx(.56,.3,.3,0,-.05,0,OL);bx(.3,.06,.01,0,-.04,.152,Y);bx(.2,.04,.04,0,.14,0,DK);bx(.04,.1,.02,-.22,.02,.152,GR);bx(.04,.1,.02,.22,.02,.152,GR);
+  for(let i=0;i<6;i++){const x=-.2+i*.08;cy(.026,.026,.14,x,.16,0,BR);cy(.006,.024,.06,x,.26,0,CU)}}
+ else if(k=='gren'){const G=S_(0x4c5a2c,.3,.55),Gd=S_(0x2c3518,.3,.6);
+  [-.17,.17].forEach(dx=>{const o=new T.Mesh(new T.SphereGeometry(.14,16,12),G);o.scale.y=1.2;o.position.set(dx,0,0);o.castShadow=true;g.add(o);cy(.145,.145,.014,dx,0,0,Gd);cy(.145,.145,.014,dx,.07,0,Gd);cy(.145,.145,.014,dx,-.07,0,Gd);
+   cy(.04,.05,.08,dx,.18,0,GR);bx(.035,.22,.03,dx+.05,.09,0,GR,0,-.12);const t=new T.Mesh(new T.TorusGeometry(.04,.008,6,12),GOLD);t.position.set(dx-.06,.2,0);t.rotation.x=1.5708;g.add(t)})}
+ else if(k=='sup'){const Yc=S_(0xd9a520,.05,.75),Db=S_(0x6b4a12,.1,.8),Wt=S_(0xffffff,0,.6);
+  bx(.8,.55,.55,0,0,0,Yc);bx(.08,.58,.58,-.28,0,0,Db);bx(.08,.58,.58,.28,0,0,Db);bx(.84,.04,.59,0,.2,0,Db);bx(.22,.06,.01,0,0,.278,Wt);bx(.06,.22,.01,0,0,.278,S_(0xd8232a,0,.6));bx(.22,.06,.01,0,0,-.278,Wt);bx(.2,.03,.03,0,.31,0,DK)}
+ else if(k=='drop'){const Or=S_(0xe8651a,.15,.6),Db=S_(0x3a2412,.3,.7),Wt=S_(0xffffff,0,.6);
+  bx(1.1,.8,.8,0,0,0,Or);bx(.12,.84,.84,-.38,0,0,Db);bx(.12,.84,.84,.38,0,0,Db);bx(.7,.1,.01,0,.12,.402,Wt);bx(.7,.1,.01,0,.12,-.402,Wt);bx(1.14,.05,.84,0,.4,0,Db);bx(.3,.05,.05,0,.46,0,DK);
+  const cn=new T.Group();cn.name='cn';const cv=new T.Mesh(new T.SphereGeometry(1.9,20,8,0,6.283,0,1.35),new T.MeshStandardMaterial({color:0xff5533,roughness:.8,side:T.DoubleSide}));cv.position.y=3.1;cn.add(cv);
+  const pts=[];[[.55,.4],[-.55,.4],[.55,-.4],[-.55,-.4]].forEach(([x,z])=>{pts.push(new T.Vector3(x,.4,z),new T.Vector3(x*3.2,3.1+.3,z*3.2))});cn.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xffffff})));g.add(cn)}
+ return g}
+function mkItemPickup(x,y,z,k){const I=ITI[k]||ITI.med,g=new T.Group(),mdl=k=='drop'?buildItem(k):(ITC['M'+k]||(ITC['M'+k]=buildItem(k))).clone();mdl.scale.setScalar(I[3]);g.add(mdl);const big=k=='drop';
+ const glow=new T.Sprite(itGlow(I[2]));glow.scale.set(big?4:2.2,big?4:2.2,1);g.add(glow);
+ const ring=new T.Mesh(new T.RingGeometry(.5,.7,26),new T.MeshBasicMaterial({color:I[2],transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=-.5;if(big)ring.scale.setScalar(1.6);g.add(ring);
+ if(!big){const beam=new T.Mesh(new T.CylinderGeometry(.05,.16,2.4,10,1,true),new T.MeshBasicMaterial({color:I[2],transparent:true,opacity:.25,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));beam.position.y=.8;g.add(beam)}
+ const sp=new T.Sprite(itLabel(k));sp.scale.set(2.5,.49,1);sp.position.y=big?5.3:1.15;g.add(sp);
+ g.position.set(x,y+.75,z);bg.add(g);return{x,y,z,k,m:g,on:1,by:g.position.y}}
+function mkPickup(x,y,z,k,ws){if(k=='box'){const m=mkCrateModel(x,y,z,ws||[]);return{x,y,z,k,m,on:1,ws:ws||[],by:m.position.y}}if(wpk(k)){const m=mkGunPickup(x,y,z,wpk(k));return{x,y,z,k,m,on:1,by:m.position.y}}return mkItemPickup(x,y,z,k)}
 function mkExtras(){me.vh=null;me.ps=null;V=[];if(BR&&!FFA)((MAPS[map]&&MAPS[map].veh)||[]).forEach((q,i)=>V.push(mkVeh(q,i)));PU=[];AD=[];adN=0;PLN=null;me.med=0;me.bag=0;me.ap=0;me.pl=0;me.zp=null;me.cl=null;me.chute=false;me.fell=null;
  ((MAPS[map]&&MAPS[map].pk)||[]).forEach(p=>PU.push(mkPickup(p.x,p.y,p.z,p.k)));
  wDis=-1;wCand=-1;wShown=-2;PU.forEach(p=>{const id=wpk(p.k);if(id&&(FFA||!wOK(id))){p.on=0;p.m.visible=false}});
@@ -1973,9 +2016,9 @@ function brExtras(dt){
   if(me.pl){me.x=q[0];me.z=q[1];me.y=PLH;me.vy=0;fire=false;if(t>=PLT)me.pl=0;else toast('✈ Press JUMP · '+Math.ceil(PLT-t)+'s',.3)}}
  if(inAir()&&!me.chute&&(me.y||0)-gh(me.x,me.z,me.y||0)<70)toast('🪂 PRESS PARACHUTE!',.3);
  if(!FFA&&brZ&&adN<8&&t>=60+100*adN){const q=((adN+1)*2654435761)>>>0,x=((q%1000)/1000*2-1)*BRR*.6,z=(((q>>>10)%1000)/1000*2-1)*BRR*.6;AD.push({x,z,y:130,ad:1,m:mkPickup(x,130,z,'drop').m});adN++;toast('📦 AIRDROP! Look for the yellow square on the minimap',3)}
- AD.forEach((a,i)=>{if(a.got)return;if(a.y>0){a.y=Math.max(0,a.y-6*dt);a.m.position.y=a.y+.7}else if(!me.pl&&me.hp>0&&Math.hypot(me.x-a.x,me.z-a.z)<2.4&&Math.abs(me.y||0)<2.5){a.got=1;a.m.visible=false;take('drop');fxSend({t:'lp',i,ad:1})}});
+ AD.forEach((a,i)=>{if(a.got)return;{const cn=a.m.getObjectByName&&a.m.getObjectByName('cn');if(cn)cn.visible=a.y>.5}if(a.y>0){a.y=Math.max(0,a.y-6*dt);a.m.position.y=a.y+.7}else if(!me.pl&&me.hp>0&&Math.hypot(me.x-a.x,me.z-a.z)<2.4&&Math.abs(me.y||0)<2.5){a.got=1;a.m.visible=false;take('drop');fxSend({t:'lp',i,ad:1})}});
  wCand=-1;let wBest=1e9;
- PU.forEach((p,i)=>{if(!p.on)return;if(wpk(p.k)||p.k=='box'){const nr=Math.abs(me.x-p.x)<70&&Math.abs(me.z-p.z)<70;if(p.m.visible!==nr)p.m.visible=nr;if(!nr)return;if(p.m.userData.lz)p.m.userData.lz()} // only draw nearby guns (keeps phones fast)
+ PU.forEach((p,i)=>{if(!p.on)return;{const nr=Math.abs(me.x-p.x)<70&&Math.abs(me.z-p.z)<70;if(p.m.visible!==nr)p.m.visible=nr;if(!nr)return;if(p.m.userData.lz)p.m.userData.lz()} // only draw nearby guns (keeps phones fast)
   p.m.rotation.y+=dt*1.5;if(p.by!=null)p.m.position.y=p.by+Math.sin(now*2.2+i)*.09;if(me.pl||me.hp<=0||Math.abs((me.y||0)-p.y)>2.2)return;const d=Math.hypot(me.x-p.x,me.z-p.z),id=wpk(p.k);
   if(p.k=='box'){if(d<1.8)openCrate(p);return}
   if(id){if(d<1.9){if(freeSlot()&&i!=wDis)grabGun(p);else if(wTgtId()!=id&&i!=wDis&&d<wBest){wBest=d;wCand=i}}else if(i==wDis&&d>3.4)wDis=-1;return}
