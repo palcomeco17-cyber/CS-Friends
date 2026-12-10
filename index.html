@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=33"></head><body>
-<div id="ld"><div id="ldl">COUNTERSTRIKE<br>WITH FRIENDS</div><div id="ldh" class="h">👆 TAP TO START</div>
+<link rel="stylesheet" href="style.css?v=34"></head><body>
+<div id="ld"><canvas id="ldfx"></canvas><div id="ldl">COUNTERSTRIKE<br>WITH FRIENDS</div><div id="ldh" class="h">👆 TAP TO START</div>
  <div id="ldbt"><div id="ldx"></div><div id="ldr"><span id="ldt">Loading resources...</span><span id="ldp">0%</span></div><div id="ldbar"><div id="ldb"></div></div></div></div>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
@@ -103,8 +103,8 @@
  <div>Friends joined: <b id="pc">0</b></div>
  <div id="pl" style="font-size:14px;color:#fd0"></div>
  <div>Mode: <b id="mdl"></b> <span style="font-size:13px">(empty slots = bots if turned ON)</span></div>
- <div id="l_cl"><div>Your team:</div><div class="r" id="lt"></div>
- <div>Enemy difficulty:</div><div class="r" id="dfs"></div></div>
+ <div id="l_cl"><div>Your team:</div><div class="r" id="lt"></div></div>
+ <div id="l_df"><div>Enemy difficulty:</div><div class="r" id="dfs"></div></div>
  <div id="lwt" class="h" style="font-size:15px;color:#fd0;font-weight:bold;text-align:center"></div>
  <div style="font-size:12px;opacity:.8;max-width:360px">Friends: pick any mode, tap Next, then <b>Join with code</b> and type the code above.</div>
  <button class="go" id="hs" onclick="hostStart()">▶ START</button>
@@ -207,6 +207,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=33"></script>
+<script src="script.js?v=34"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
