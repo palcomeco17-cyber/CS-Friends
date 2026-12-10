@@ -776,7 +776,7 @@ function openPeer(code){
    if(d.t=='p'&&rp[c.peer])Object.assign(rp[c.peer],{x:d.x,z:d.z,ry:d.ry,hp:d.hp,cr:d.cr,y:d.y||0,ar:d.ar||0,gh:d.gh?1:0});
    else if(d.t=='sstart'&&rp[c.peer])svStart(rp[c.peer].team,c.peer);
    else if(d.t=='svote'&&rp[c.peer])svVote(rp[c.peer].team,c.peer,d.v);
-   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp'||d.t=='wd')fxRecv(d,c);
+   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp'||d.t=='wd'||d.t=='bh')fxRecv(d,c);
    else if(d.t=='name'){const n=cleanName(d.n);if(n&&rp[c.peer]){NM['P'+c.peer]=n;showLobbyNames();sendNames();lobSync()}}
    else if(d.t=='lr'&&rp[c.peer]){const q=rp[c.peer];q.lr=!!d.r;q.lh=Math.max(0,Math.min(HERO[0].length-1,d.h|0));q.lw=GP[d.w]&&SKD[d.s]?d.w:'';q.ls=q.lw?d.s:'';lobSync()}
    else if(d.t=='le'&&rp[c.peer]){const e=d.e|0,q=rp[c.peer];if(lobOn&&e>=0&&e<LEM.length&&now-(q.let||0)>.7){q.let=now;lobEmoteAll(c.peer,e)}}
@@ -811,7 +811,7 @@ function joinRoom(){
    else if(d.t=='kill')addKill(d.k,d.v,d.w,d.r,d.as);
    else if(d.t=='sv')svUi(d);
    else if(d.t=='svr')toast(d.m);
-   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp'||d.t=='wd')fxRecv(d,null);
+   else if(d.t=='exp'||d.t=='smk'||d.t=='gr'||d.t=='shot'||d.t=='bsh'||d.t=='lp'||d.t=='wd'||d.t=='bh')fxRecv(d,null);
    else if(d.t=='s'&&running){
     if(bots.length!=d.b.length){bots.forEach(b=>bg.remove(b.m));bots=d.b.map((s,i)=>{const b=mkBot(i,s[0],s[1],s[4],s[5]);if(BR&&s[8]!=null&&s[8]!=s[4]){bg.remove(b.m);b.mt=s[8];b.m=soldier(s[8],s[5],{i})}return b})}
     if(d.z&&brZ){const z=d.z;Object.assign(brZ,{cx:z[0],cz:z[1],r:z[2],nx:z[3],nz:z[4],nr:z[5],st:z[6],t:z[7],i:z[8]})}
@@ -1353,6 +1353,7 @@ function fxRecv(d,from){
  if(d.t=='exp')addBoom(d.x,d.y,d.z);else if(d.t=='smk')addSmoke(d.x,d.y,d.z);
  else if(d.t=='shot'){const q=rp[d.id];if(q)sfx(d.w,q.x,q.z)}
  else if(d.t=='bsh')sfx(d.k,d.x,d.z);
+ else if(d.t=='bh')(d.h||[]).slice(0,12).forEach(q=>addHole(q[0],q[1],q[2],q[3],q[4],q[5],1));
  else if(d.t=='lp'){const p=d.u?PU.find(q=>q.u==d.u):d.ad?AD[d.i]:PU[d.i];if(p){if(d.ad)p.got=1;else p.on=0;if(p.m)p.m.visible=false}}
  else if(d.t=='wd'){const p=mkPickup(d.x,d.y,d.z,d.k);p.u=d.u;if(d.am)p.am={m:d.am[0],r:d.am[1]};PU.push(p)}
  else{sfx('gl',d.x,d.z);const m=new T.Mesh(prjGeo,mat(0x222222));m.position.set(d.x,d.y,d.z);bg.add(m);prj.push({type:'gl',m,v:new T.Vector3(d.vx,d.vy,d.vz),g:d.g,t:4,vis:1})} // visual only
@@ -1456,6 +1457,21 @@ addEventListener('touchend',e=>{for(const t of e.changedTouches){
  if(aimP&&aimP.id===t.identifier)releaseAim()}});
 addEventListener('touchcancel',e=>{for(const t of e.changedTouches)if(aimP&&aimP.id===t.identifier){aimP=null;aimHide()}});
 
+// ---- BULLET HOLES (like CrossFire): every bullet that hits a wall/floor leaves a mark that stays ----
+const BH=[],BH_MAX=120,bhGeo=new T.PlaneGeometry(.14,.14),bhMat=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+ const r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(0,0,0,1)');r.addColorStop(.22,'rgba(15,12,10,.95)');r.addColorStop(.45,'rgba(60,55,50,.55)');r.addColorStop(1,'rgba(0,0,0,0)');
+ g.fillStyle=r;g.fillRect(0,0,64,64);g.strokeStyle='rgba(20,18,16,.7)';g.lineWidth=1.3;
+ for(let i=0;i<7;i++){const a=Math.random()*6.28,l=12+Math.random()*16;g.beginPath();g.moveTo(32+Math.cos(a)*5,32+Math.sin(a)*5);g.lineTo(32+Math.cos(a+.25)*l*.6,32+Math.sin(a+.25)*l*.6);g.lineTo(32+Math.cos(a)*l,32+Math.sin(a)*l);g.stroke()}
+ return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})})();
+const bhDust=new T.MeshBasicMaterial({color:0xb8aa96,transparent:true,depthWrite:false});
+function addHole(px,py,pz,nx,ny,nz,dust){if(!mg)return;
+ const m=new T.Mesh(bhGeo,bhMat);m.position.set(px+nx*.012,py+ny*.012,pz+nz*.012);m.lookAt(px+nx,py+ny,pz+nz);m.rotateZ(Math.random()*6.28);const k=.8+Math.random()*.5;m.scale.set(k,k,1);m.raycast=()=>{};m.renderOrder=2;mg.add(m);
+ BH.push(m);if(BH.length>BH_MAX){const o=BH.shift();if(o.parent)o.parent.remove(o)}
+ if(!dust)return; // little dust/chip puff that flies out of the wall and fades
+ const d=new T.Mesh(new T.SphereGeometry(.05,5,4),bhDust.clone());d.position.copy(m.position);d.raycast=()=>{};mg.add(d);const t0=performance.now();
+ const step=()=>{const t=(performance.now()-t0)/260;if(t>=1||!d.parent){if(d.parent)d.parent.remove(d);d.geometry.dispose();d.material.dispose();return}
+  d.position.set(px+nx*(.02+t*.35),py+ny*(.02+t*.35)+t*.08,pz+nz*(.02+t*.35));d.scale.setScalar(1+t*3);d.material.opacity=.8*(1-t);requestAnimationFrame(step)};requestAnimationFrame(step)}
+const _bhN=new T.Vector3();
 function shoot(){
  const W=wp(),a=WA();if(me.hp<=0||me.dn||fcd>0||rl>0||(BR&&!FFA&&(me.pl||me.chute||inAir())))return;
  if(!W.knife){if(UNL()&&a.m<W.mag)a.m=W.mag;if(a.m<=0){if(a.r<=0){fcd=.25;sfx('dry')}reload();return}if(!UNL())a.m--}
@@ -1463,13 +1479,15 @@ function shoot(){
  const ts=bots.filter(b=>b.hp>0&&b.team!=myTeam&&(!BR||(b.x-me.x)*(b.x-me.x)+(b.z-me.z)*(b.z-me.z)<14400)).flatMap(b=>hm(b.m));
  for(const id in rm)if(rp[id]&&rp[id].hp>0&&!rp[id].gh&&(FFA||rp[id].team!=myTeam))ts.push(...hm(rm[id]));
  const all=(W.id=='kriss'||cheat2)?ts:ts.concat(walls),dealt={}; // cheat KRISS / cheat 2: shoot through walls
- const sp=W.sn&&!scoped?.08:(W.ads&&scoped?W.s*.35:W.s);
+ const sp=W.sn&&!scoped?.08:(W.ads&&scoped?W.s*.35:W.s),holes=[];
  for(let n=0;n<W.k;n++){
   rc.setFromCamera({x:(Math.random()-.5)*sp,y:(Math.random()-.5)*sp},cam);if(TP())tpAim();rc.far=W.knife?2.8:80;
   const h=rc.intersectObjects(all)[0];if(!h)continue;
-  const u=h.object.userData,key=u.i!=null?'b'+u.i:u.pid!=null?'p'+u.pid:null;if(!key)continue;
+  const u=h.object.userData,key=u.i!=null?'b'+u.i:u.pid!=null?'p'+u.pid:null;
+  if(!key){if(!W.knife&&h.face){_bhN.copy(h.face.normal).transformDirection(h.object.matrixWorld);const q=[h.point.x,h.point.y,h.point.z,_bhN.x,_bhN.y,_bhN.z].map(v=>+v.toFixed(3));addHole(...q,1);holes.push(q)}continue}
   (dealt[key]=dealt[key]||{u,d:0}).d+=W.d*(u.h?W.hm:1);
  }
+ if(holes.length)fxSend({t:'bh',h:holes}); // friends see your bullet holes too
  if(Object.keys(dealt).length)sfx('hit');
  for(const k in dealt){const {u,d}=dealt[k];
   if(u.i!=null){if(isHost){bots[u.i].hp-=d;reg('B'+u.i,'H',W.n,d)}else if(hostConn&&hostConn.open)hostConn.send({t:'hit',i:u.i,d,w:W.n})}
