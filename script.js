@@ -1340,7 +1340,33 @@ const GLN=2,SMN=2,GLP=1200,SMP=300,SMR=3,SMLIFE=16;
 let prj=[],smk=[],fxl=[],gcd=0,camH=1.6;
 const prjGeo=new T.SphereGeometry(.13,8,8),smGeo=new T.SphereGeometry(1.6,12,10),bmGeo=new T.SphereGeometry(1,12,10);
 function clearFx(){[...prj,...smk,...fxl].forEach(o=>bg&&bg.remove(o.m));prj=[];smk=[];fxl=[]}
-function addBoom(x,y,z){sfx('boom',x,z);const m=new T.Mesh(bmGeo,new T.MeshBasicMaterial({color:0xffa830,transparent:true,opacity:.9}));m.position.set(x,y,z);bg.add(m);fxl.push({m,t:0})}
+const SCORCH_T=7; // seconds the wall stays damaged before it is back to normal
+const scTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(8,6,4,.95)');r.addColorStop(.35,'rgba(25,20,15,.8)');r.addColorStop(.7,'rgba(45,38,30,.35)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+ g.strokeStyle='rgba(10,8,6,.85)';g.lineCap='round';
+ for(let i=0;i<11;i++){let a=Math.random()*6.28,x=64,y=64,L=30+Math.random()*30;g.lineWidth=2.4;g.beginPath();g.moveTo(x,y);
+  for(let k=0;k<5;k++){a+=(Math.random()-.5)*.8;x+=Math.cos(a)*L/5;y+=Math.sin(a)*L/5;g.lineTo(x,y);g.lineWidth=Math.max(.6,g.lineWidth-.4)}g.stroke()}
+ for(let i=0;i<14;i++){const a=Math.random()*6.28,d=8+Math.random()*30;g.fillStyle='rgba(5,4,3,.9)';g.beginPath();g.arc(64+Math.cos(a)*d,64+Math.sin(a)*d,1.5+Math.random()*2.5,0,6.28);g.fill()} // shrapnel pits
+ return new T.CanvasTexture(c)})();
+const scGeo=new T.PlaneGeometry(1,1),chGeo=new T.BoxGeometry(.09,.09,.09),chMat=new T.MeshLambertMaterial({color:0x6d655c});
+const _scDirs=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0],[0,1,0],[.7,0,.7],[-.7,0,.7],[.7,0,-.7],[-.7,0,-.7],[.6,-.5,.6],[-.6,-.5,-.6],[.6,-.5,-.6],[-.6,-.5,.6]];
+function wallDamage(x,y,z){if(!mg)return;const o=new T.Vector3(x,y,z),N=new T.Vector3(),seen=[];
+ for(const d of _scDirs){const dir=new T.Vector3(...d).normalize();tpRc.set(o,dir);tpRc.far=4.2;const h=tpRc.intersectObjects(walls)[0];if(!h||!h.face)continue;
+  if(seen.some(p=>p.distanceTo(h.point)<1.2))continue;seen.push(h.point.clone());
+  N.copy(h.face.normal).transformDirection(h.object.matrixWorld);const sz=(4.6-h.distance)*.85,nx=N.x,ny=N.y,nz=N.z,px=h.point.x,py=h.point.y,pz=h.point.z;
+  const m=new T.Mesh(scGeo,new T.MeshBasicMaterial({map:scTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6}));
+  m.position.set(px+nx*.02,py+ny*.02,pz+nz*.02);m.lookAt(px+nx,py+ny,pz+nz);m.rotateZ(Math.random()*6.28);m.scale.set(sz,sz,1);m.raycast=()=>{};m.renderOrder=3;mg.add(m);
+  // chunks of wall that fly out and fall
+  const ch=[];for(let i=0;i<6;i++){const c=new T.Mesh(chGeo,chMat);c.position.copy(m.position);c.raycast=()=>{};mg.add(c);
+   ch.push({c,v:new T.Vector3(nx*(2+Math.random()*3)+(Math.random()-.5)*3,ny*3+2+Math.random()*3,nz*(2+Math.random()*3)+(Math.random()-.5)*3),r:Math.random()*10})}
+  const t0=performance.now();let last=t0;
+  const step=()=>{const tn=performance.now(),t=(tn-t0)/1000,dt=Math.min(.05,(tn-last)/1000);last=tn;
+   if(!m.parent){ch.forEach(k=>k.c.parent&&k.c.parent.remove(k.c));m.material.dispose();return}
+   ch.forEach(k=>{if(!k.c.parent)return;if(t>1.6){k.c.parent.remove(k.c);return}k.v.y-=14*dt;k.c.position.addScaledVector(k.v,dt);k.c.rotation.x+=k.r*dt;k.c.rotation.y+=k.r*dt;if(k.c.position.y<.05){k.c.position.y=.05;k.v.set(0,0,0)}});
+   if(t>SCORCH_T)m.material.opacity=Math.max(0,1-(t-SCORCH_T)/1.5); // wall slowly goes back to normal
+   if(t>SCORCH_T+1.5){m.parent.remove(m);m.material.dispose();ch.forEach(k=>k.c.parent&&k.c.parent.remove(k.c));return}
+   requestAnimationFrame(step)};requestAnimationFrame(step)}}
+function addBoom(x,y,z){sfx('boom',x,z);wallDamage(x,y,z);const m=new T.Mesh(bmGeo,new T.MeshBasicMaterial({color:0xffa830,transparent:true,opacity:.9}));m.position.set(x,y,z);bg.add(m);fxl.push({m,t:0})}
 function addSmoke(x,y,z){sfx('smoke',x,z);
  const g=new T.Group(),mt=new T.MeshBasicMaterial({color:0xd0d3d8,transparent:true,opacity:.93,side:T.DoubleSide,depthWrite:false});
  for(let i=0;i<8;i++){const s=new T.Mesh(smGeo,mt);s.position.set((Math.random()-.5)*2.6,(Math.random()-.2)*1.4,(Math.random()-.5)*2.6);g.add(s)}
@@ -1374,16 +1400,18 @@ function shootPrj(type){
  if(gl)fxSend({t:'gr',x:m.position.x,y:m.position.y,z:m.position.z,vx:v.x,vy:v.y,vz:v.z,g})}
 // ---- aim sight for grenade / smoke: HOLD the button (or G / V) to see the arc + landing circle, RELEASE to throw ----
 let aimP=null,aimLine=null,aimRing=null,pFire=false;
-function startAim(type,id){if(aimP||!running||buy||panel||editing||me.hp<=0||(type=='gl'?inv.gl:inv.sm)<=0)return;aimP={type,id}}
-function releaseAim(){const t=aimP&&aimP.type;aimP=null;aimHide();if(t=='gl')launchGL();else if(t=='sm')throwSmoke()}
-function aimHide(){if(aimLine)aimLine.visible=false;if(aimRing)aimRing.visible=false}
+function startAim(type,id){if(aimP||!running||buy||panel||editing||me.hp<=0||(type=='gl'?inv.gl:inv.sm)<=0)return;aimP={type,id,x:0};$('gx').classList.remove('h','on')}
+function overCancel(x,y){const r=$('gx').getBoundingClientRect();return Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2))<r.width*.75}
+function cancelAim(){if(!aimP)return;aimP=null;aimHide();toast('✖ Cancelled',.8)}
+function releaseAim(){if(aimP&&aimP.x)return cancelAim();const t=aimP&&aimP.type;aimP=null;aimHide();if(t=='gl')launchGL();else if(t=='sm')throwSmoke()}
+function aimHide(){if(aimLine)aimLine.visible=false;if(aimRing)aimRing.visible=false;const g=$('gx');if(g)g.classList.add('h')}
 function updAim(){
  if(!aimP)return aimHide();
  const gl=aimP.type=='gl';
  if(!running||buy||panel||editing||me.hp<=0||(gl?inv.gl:inv.sm)<=0){aimP=null;return aimHide()}
  if(!aimLine){aimLine=new T.Line(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(90*3),3)),new T.LineBasicMaterial({transparent:true,opacity:.9,depthTest:false}));aimLine.renderOrder=999;aimLine.frustumCulled=false;scene.add(aimLine);
   aimRing=new T.Mesh(new T.RingGeometry(.88,1,48),new T.MeshBasicMaterial({transparent:true,opacity:.75,side:T.DoubleSide,depthTest:false}));aimRing.rotation.x=-Math.PI/2;aimRing.renderOrder=999;scene.add(aimRing)}
- const col=gl?0xff5a2a:0x9ad0ff;aimLine.material.color.setHex(col);aimRing.material.color.setHex(col);
+ const col=aimP.x?0xff2020:0x33ff66;aimLine.material.color.setHex(col);aimRing.material.color.setHex(col);
  // same physics as shootPrj / updFx
  const d=new T.Vector3();cam.getWorldDirection(d);if(!gl){d.y+=.25;d.normalize()}
  let pos=eye().clone().addScaledVector(d,.8);const v=d.multiplyScalar(gl?26:14),g=gl?10:16,life=gl?3:2.2,dt=1/30,P=aimLine.geometry.attributes.position.array;
@@ -1450,12 +1478,15 @@ addEventListener('touchstart',e=>{if(!running||buy||editing||panel)return;for(co
  else if(jid==null&&Math.hypot(t.clientX-jc()[0],t.clientY-jc()[1])<95){jid=t.identifier;jo=jc();joy.x=cl((t.clientX-jo[0])/50);joy.y=cl((t.clientY-jo[1])/50);setKnob()}
  else if(lid==null){lid=t.identifier;lp=[t.clientX,t.clientY]}}});
 addEventListener('touchmove',e=>{for(const t of e.changedTouches){
+ if(aimP&&aimP.id===t.identifier){aimP.x=overCancel(t.clientX,t.clientY)?1:0;$('gx').classList.toggle('on',!!aimP.x);continue}
  if(t.identifier==jid){joy.x=cl((t.clientX-jo[0])/50);joy.y=cl((t.clientY-jo[1])/50);setKnob()}
  else if(t.identifier==lid){yaw-=(t.clientX-lp[0])*.006*SENS*zs();pitch=Math.max(-1.4,Math.min(1.4,pitch-(t.clientY-lp[1])*.006*SENS*zs()));lp=[t.clientX,t.clientY]}}});
 addEventListener('touchend',e=>{for(const t of e.changedTouches){
  if(t.identifier==jid){jid=null;joy={x:0,y:0};setKnob()}else if(t.identifier==lid)lid=null;else if(t.identifier==fid){fid=null;fire=false}
  if(aimP&&aimP.id===t.identifier)releaseAim()}});
 addEventListener('touchcancel',e=>{for(const t of e.changedTouches)if(aimP&&aimP.id===t.identifier){aimP=null;aimHide()}});
+// PC: Esc or right-click while holding G/V = cancel
+addEventListener('keydown',e=>{if(e.code=='Escape'&&aimP)cancelAim()});addEventListener('mousedown',e=>{if(e.button==2&&aimP){e.preventDefault();cancelAim()}});
 
 // ---- BULLET HOLES (like CrossFire): every bullet that hits a wall/floor leaves a mark that stays ----
 const BH=[],BH_MAX=120,bhGeo=new T.PlaneGeometry(.14,.14),bhMat=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
@@ -1472,6 +1503,12 @@ function addHole(px,py,pz,nx,ny,nz,dust){if(!mg)return;
  const step=()=>{const t=(performance.now()-t0)/260;if(t>=1||!d.parent){if(d.parent)d.parent.remove(d);d.geometry.dispose();d.material.dispose();return}
   d.position.set(px+nx*(.02+t*.35),py+ny*(.02+t*.35)+t*.08,pz+nz*(.02+t*.35));d.scale.setScalar(1+t*3);d.material.opacity=.8*(1-t);requestAnimationFrame(step)};requestAnimationFrame(step)}
 const _bhN=new T.Vector3();
+const HITRED=new T.MeshBasicMaterial({color:0xff1a1a});
+function hitFlash(g){if(!g)return;const ms=hm(g);ms.forEach(m=>{if(m.isMesh&&!m._om){m._om=m.material;m.material=HITRED}});clearTimeout(g._hf);
+ g._hf=setTimeout(()=>ms.forEach(m=>{if(m._om){m.material=m._om;m._om=null}}),130)}
+function bloodPuff(p){if(!bg)return;for(let i=0;i<5;i++){const d=new T.Mesh(new T.SphereGeometry(.05,5,4),new T.MeshBasicMaterial({color:0xc00000,transparent:true,depthWrite:false}));d.position.copy(p);d.raycast=()=>{};bg.add(d);
+ const v=new T.Vector3((Math.random()-.5)*2.5,Math.random()*2,(Math.random()-.5)*2.5),t0=performance.now();
+ const step=()=>{const t=(performance.now()-t0)/350;if(t>=1){bg.remove(d);d.geometry.dispose();d.material.dispose();return}d.position.addScaledVector(v,.016);v.y-=.15;d.material.opacity=1-t;d.scale.setScalar(1+t);requestAnimationFrame(step)};requestAnimationFrame(step)}}
 function shoot(){
  const W=wp(),a=WA();if(me.hp<=0||me.dn||fcd>0||rl>0||(BR&&!FFA&&(me.pl||me.chute||inAir())))return;
  if(!W.knife){if(UNL()&&a.m<W.mag)a.m=W.mag;if(a.m<=0){if(a.r<=0){fcd=.25;sfx('dry')}reload();return}if(!UNL())a.m--}
@@ -1485,11 +1522,11 @@ function shoot(){
   const h=rc.intersectObjects(all)[0];if(!h)continue;
   const u=h.object.userData,key=u.i!=null?'b'+u.i:u.pid!=null?'p'+u.pid:null;
   if(!key){if(!W.knife&&h.face){_bhN.copy(h.face.normal).transformDirection(h.object.matrixWorld);const q=[h.point.x,h.point.y,h.point.z,_bhN.x,_bhN.y,_bhN.z].map(v=>+v.toFixed(3));addHole(...q,1);holes.push(q)}continue}
-  (dealt[key]=dealt[key]||{u,d:0}).d+=W.d*(u.h?W.hm:1);
+  (dealt[key]=dealt[key]||{u,d:0}).d+=W.d*(u.h?W.hm:1);bloodPuff(h.point);
  }
  if(holes.length)fxSend({t:'bh',h:holes}); // friends see your bullet holes too
  if(Object.keys(dealt).length)sfx('hit');
- for(const k in dealt){const {u,d}=dealt[k];
+ for(const k in dealt){const {u,d}=dealt[k];hitFlash(u.i!=null?bots[u.i]&&bots[u.i].m:rm[u.pid]); // enemy flashes RED = you really hit him
   if(u.i!=null){if(isHost){bots[u.i].hp-=d;reg('B'+u.i,'H',W.n,d)}else if(hostConn&&hostConn.open)hostConn.send({t:'hit',i:u.i,d,w:W.n})}
   else if(isHost)hurt(u.pid,d,'H',W.n);else if(hostConn&&hostConn.open)hostConn.send({t:'phit',id:u.pid,d,w:W.n})}
 }

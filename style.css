@@ -145,3 +145,8 @@ button:disabled{opacity:.4}
 #ldr{display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin-bottom:3px}
 #ldbar{height:10px;border-radius:6px;background:#0008;border:2px solid #fd0a;overflow:hidden}
 #ldb{height:100%;width:0;background:linear-gradient(90deg,#f90,#fd0);box-shadow:0 0 10px #fd0}
+
+/* grenade/smoke cancel: drag your finger here while aiming */
+#gx{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:84px;height:84px;border-radius:50%;background:#0006;border:3px solid #fff9;color:#fff;font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;pointer-events:none;transition:transform .1s,background .1s}
+#gx span{font-size:11px;font-weight:bold;letter-spacing:1px}
+#gx.on{background:#e00c;border-color:#f66;transform:translateX(-50%) scale(1.15)}
