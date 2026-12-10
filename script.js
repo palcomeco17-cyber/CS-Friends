@@ -1599,17 +1599,18 @@ const VC={car:{max:30,acc:9,brk:22,turn:1.55,r:1.05,o:1.3,cd:7.5,ch:2.6},moto:{m
 const VCOL=[0xc0392b,0x2e86de,0xf1c40f,0x27ae60,0xecf0f1,0x2c3e50,0xe67e22];
 let V=[],vSendT=0;
 const myVid=()=>isHost?'h':(peer&&peer.id)||'g';
+const PM=(m,x,y,z)=>{m.position.set(x,y,z);return m}; // place a mesh (three.js position is read-only, can't Object.assign it)
 function mkVeh(q,i){const g=new T.Group(),L=c=>new T.MeshLambertMaterial({color:c}),B=(w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o},wh=[],tire=L(0x151515),rim=L(0x9a9a9a);
  const W=(r,w,x,y,z)=>{const a=new T.Group();a.position.set(x,y,z);const t=new T.Mesh(new T.CylinderGeometry(r,r,w,14),tire);t.rotation.z=Math.PI/2;a.add(t);const h=new T.Mesh(new T.CylinderGeometry(r*.55,r*.55,w+.02,8),rim);h.rotation.z=Math.PI/2;a.add(h);g.add(a);wh.push(a)};
  const col=L(VCOL[i%VCOL.length]),glass=L(0x1d2733),dark=L(0x222222),skin=L(0xd9a87a),shirt=L(0x3b5d3a);let rider;
  if(q.k=='car'){B(2,.75,4.3,0,.75,0,col);B(1.75,.65,2.1,0,1.45,.25,glass);B(1.8,.08,2.2,0,1.8,.25,col);
   B(.35,.18,.05,-.65,.85,-2.16,L(0xfff6c0));B(.35,.18,.05,.65,.85,-2.16,L(0xfff6c0));B(.35,.15,.05,-.65,.85,2.16,L(0xcc1111));B(.35,.15,.05,.65,.85,2.16,L(0xcc1111));B(2.05,.25,.2,0,.5,-2.2,dark);B(2.05,.25,.2,0,.5,2.2,dark);
   [[-.95,-1.35],[.95,-1.35],[-.95,1.35],[.95,1.35]].forEach(([x,z])=>W(.42,.3,x,.42,z));
-  rider=new T.Group();rider.add(Object.assign(new T.Mesh(new T.BoxGeometry(.45,.5,.3),shirt),{position:new T.Vector3(-.45,1.3,.35)}),Object.assign(new T.Mesh(new T.SphereGeometry(.15,10,8),skin),{position:new T.Vector3(-.45,1.68,.35)}))}
+  rider=new T.Group();rider.add(PM(new T.Mesh(new T.BoxGeometry(.45,.5,.3),shirt),-.45,1.3,.35),PM(new T.Mesh(new T.SphereGeometry(.15,10,8),skin),-.45,1.68,.35))}
  else{B(.32,.35,1.5,0,.75,0,col);B(.3,.18,.7,0,.98,.25,dark);B(.24,.3,.4,0,1.0,-.45,col);B(.75,.05,.05,0,1.25,-.62,dark);B(.05,.45,.05,0,1.0,-.62,dark);B(.18,.12,.05,0,1.05,-.86,L(0xfff6c0));
   W(.36,.12,0,.36,-.78);W(.36,.14,0,.36,.72);
-  rider=new T.Group();rider.add(Object.assign(new T.Mesh(new T.BoxGeometry(.45,.6,.3),shirt),{position:new T.Vector3(0,1.45,.15)}),Object.assign(new T.Mesh(new T.SphereGeometry(.15,10,8),skin),{position:new T.Vector3(0,1.9,.1)}),
-   Object.assign(new T.Mesh(new T.BoxGeometry(.5,.15,.15),shirt),{position:new T.Vector3(0,1.35,-.3)}))}
+  rider=new T.Group();rider.add(PM(new T.Mesh(new T.BoxGeometry(.45,.6,.3),shirt),0,1.45,.15),PM(new T.Mesh(new T.SphereGeometry(.15,10,8),skin),0,1.9,.1),
+   PM(new T.Mesh(new T.BoxGeometry(.5,.15,.15),shirt),0,1.35,-.3))}
  rider.visible=false;g.add(rider);g.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});
  g.position.set(q.x,0,q.z);g.rotation.y=q.ry;bg.add(g);
  return{i,k:q.k,x:q.x,z:q.z,y:0,ry:q.ry,v:0,vy:0,d:null,g,wh,rider,lt:0,tx:q.x,tz:q.z,ty:0,tr:q.ry}}
