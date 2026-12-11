@@ -180,7 +180,7 @@ button:disabled{opacity:.4}
 #wbag .wdr small{font-size:7px;color:#f99;margin-top:2px}
 
 /* Battle Royale: bag button + bag panel (see loot, tap an item -> DROP) */
-#bk{position:fixed;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+#bk,#hn{position:fixed;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
 #s18{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,94vw);max-height:88vh;display:flex;flex-direction:column;gap:6px;background:#000e;border:2px solid #fa0;border-radius:14px;padding:8px 10px;z-index:8;pointer-events:auto;touch-action:pan-y}
 #bkh{display:flex;justify-content:space-between;align-items:center;font-size:15px}
 #bkh button{padding:3px 14px;font-size:15px}
