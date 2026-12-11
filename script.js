@@ -106,12 +106,14 @@ const DF={
 // Bot parkour: if a crate / ledge / roof is in front of the bot and low enough for its difficulty (D.pk metres), it jumps up on it like a player.
 // normal bots never do this, extreme bots can chain jumps up crates and ledges onto building roofs.
 function botParkour(b,dx,dz,D,dt){
- if(!D.pk||(!dx&&!dz)||b.vy>.5)return;
+ const PKm=BR&&!FFA?Math.max(D.pk||0,1.7):D.pk; // in Battle Royale every bot can parkour
+ if(!PKm||(!dx&&!dz)||b.vy>.5)return;
  b.pkt=(b.pkt||0)-dt;if(b.pkt>0)return;b.pkt=.12;
  const y=b.y||0;if(y>gh(b.x,b.z,y,false)+.1)return;
  const l=Math.hypot(dx,dz)||1,ax=b.x+dx/l*.95,az=b.z+dz/l*.95;let top=-1;
- for(const s of solids){if(Math.abs(ax-s.x)>s.w/2+.35||Math.abs(az-s.z)>s.d/2+.35)continue;if(s.top<=y+.55||s.top>y+D.pk||s.y0>y+1.2)continue;if(s.top>top)top=s.top}
- if(top>0)b.vy=Math.min(11,Math.sqrt(28*(top-y+.45)))}
+ for(const s of solids){if(Math.abs(ax-s.x)>s.w/2+.35||Math.abs(az-s.z)>s.d/2+.35)continue;if(s.top<=y+.55||s.top>y+PKm||s.y0>y+1.2)continue;if(s.top>top)top=s.top}
+ if(top>0)b.vy=Math.min(11,Math.sqrt(28*(top-y+.45)));
+ else if(BR&&!FFA&&gh(ax,az,y,false)<y-1){for(const dd of[2.3,3.2,4.1]){const g2=gh(b.x+dx/l*dd,b.z+dz/l*dd,y+.9,false);if(g2>=y-.8&&g2>y-.6){b.vy=5.3;break}}}} // ledge ahead + a platform beyond the gap = jump across
 const HPM=()=>DF[diff].ex?200:100; // max hp of a bot (extreme bots have the cheat-1 shield = 200)
 const WS=[
 {id:'usp',n:'USP-S',t:0,p:0,d:25,r:.2,s:.005,mag:12,res:72,rt:1.8,kk:.012},
@@ -144,22 +146,30 @@ function makeBR(){
  w.push([0,0,2*R,8,.06,0,ROAD],[0,0,8,2*R,.06,0,ROAD]);
  RDS.slice(1).forEach(o=>w.push([0,o,2*R,6,.06,0,ROAD],[o,0,6,2*R,.06,0,ROAD]));
  const ok=(x,z,r)=>Math.abs(x)<R-8&&Math.abs(z)<R-8&&Math.abs(x)>7+r*.3&&Math.abs(z)>7+r*.3&&!used.some(u=>Math.hypot(u[0]-x,u[1]-z)<u[2]+r);
- // building: W x D metres, N floors + rooftop. Every doorway is open. Straight stairs inside (corridor) and outside (east wall).
+ // 16 wall colours: every building gets its own (+ darker/lighter floors, roof, stairs)
+ const PAL=[0xc9b99a,0xb5543c,0x6fa3c7,0x8fc79a,0xe0c35a,0xd98a4e,0xa88fc9,0x4f9a9a,0xd97a95,0x8a9a52,0xe8e0cc,0x6c7a8a,0xc8694a,0x3f5f8f,0xa5c94e,0xe5836c];
+ const shd=(c,k)=>(Math.min(255,(c>>16&255)*k|0)<<16)|(Math.min(255,(c>>8&255)*k|0)<<8)|Math.min(255,(c&255)*k|0),SZ=z=>Math.abs(z)<6?(z<0?-6:6):z; // SZ keeps loot out of the stair shaft
+ const blk=(x,z,ww,dd,top,c)=>{w.push([x,z,ww,dd,top-.4,0,c]);FL.push({k:'s',x,z,w:ww,d:dd,top,c:shd(c,1.18)})}; // parkour block you can stand on
+ // building: W x D metres, N floors + rooftop. Every doorway is open. ONE spiral staircase inside (no stairs outside), parkour blocks outside lead to the 1st floor.
  const building=(cx,cz,W,D,N,rooms,idx)=>{const hx=W/2,hz=D/2,cw=W>45?8:6,L=8*N,E=5*N,H=4;
-  BLD.push({cx,cz,hx,hz,N,cw,L,E});for(let z=-hz+10;z<=hz-10;z+=20)used.push([cx,cz+z,hx+12]);
+  BLD.push({cx,cz,hx,hz,N,cw,L,E});const bc=PAL[(idx*7+2)%PAL.length];for(let z=-hz+10;z<=hz-10;z+=20)used.push([cx,cz+z,hx+12]);
   const add=(a,y0,c)=>a.forEach(q=>w.push([q[0]+cx,q[1]+cz,q[2],q[3],H,y0,c]));
   const gN=[[-hx*.52,-hx*.36],[hx*.36,hx*.52]],gW=[[-D*.3,-D*.26],[D*.26,D*.3]],gC=[-3*D/8,-D/8,D/8,3*D/8].map(c=>[c-1.5,c+1.5]);
-  for(let n=0;n<N;n++){const y0=n*H,c=COL[(n+idx)%5],ez=-E+10*n; // ez = where the outside stairs reach floor n
+  for(let n=0;n<N;n++){const y0=n*H,c=shd(bc,n%2?.9:1);
    add(GW(0,-hz,W,'x',gN),y0,c);add(GW(0,hz,W,'x',gN),y0,c);add(GW(-hx,0,D,'z',gW),y0,c);
-   add(GW(hx,0,D,'z',n?[[ez+.2,ez+3.2]]:[[ez+.2,ez+3.2],[-3,3]]),y0,c);
-   [-1,1].forEach(sg=>{add(GW(sg*cw,0,D,'z',gC),y0,c);if(rooms)[-D/4,0,D/4].forEach(z=>add(GW(sg*(cw+hx)/2,z,hx-cw,'x',[[-1.5,1.5]]),y0,c))})}
-  for(let n=1;n<=N;n++){const top=n*H,zs=-L/2+8*(n-1),h0=zs+2,h1=zs+8; // floor n (n=N is the rooftop) with a hole for the inside stairs
-   const sl=(x0,x1,z0,z1)=>{if(x1-x0>.01&&z1-z0>.01)FL.push({k:'s',x:cx+(x0+x1)/2,z:cz+(z0+z1)/2,w:x1-x0,d:z1-z0,top})};
-   sl(-hx,-2.5,-hz,hz);sl(2.5,hx,-hz,hz);sl(-2.5,2.5,-hz,h0);sl(-2.5,2.5,h1,hz)}
-  for(let k=0;k<N;k++){FL.push({k:'r',x:cx,z:cz-L/2+8*k+4,w:4,d:8,dir:'+z',h:H,b:k*H});FL.push({k:'r',x:cx+hx+2.1,z:cz-E+10*k+5,w:3.5,d:10,dir:'+z',h:H,b:k*H})}
-  const P=(x,z,ww,dd)=>w.push([cx+x,cz+z,ww,dd,1.2,N*H,0x6a6e72]);
-  P(0,-hz,W,.4);P(0,hz,W,.4);P(-hx,0,.4,D);P(hx,(-hz+E-10)/2,.4,E-10+hz);
-  const ps=(n,k)=>{let x,z;if(n==N){x=cx+(rnd()<.5?-1:1)*ri(5,hx-3);z=cz+ri(-hz+4,hz-4)}else{x=cx+(rnd()<.5?-1:1)*ri(3.8,cw-1);z=cz+ri(-hz+6,hz-6)}PK.push({x,y:H*n,z,k})};
+   add(GW(hx,0,D,'z',n?[]:[[-3,3]]),y0,c);
+   [-1,1].forEach(sg=>{add(GW(sg*cw,0,D,'z',[...gC,[-2,2]]),y0,c);if(rooms)[-D/4,0,D/4].forEach(z=>add(GW(sg*(cw+hx)/2,z,hx-cw,'x',[[-1.5,1.5]]),y0,c))})}
+  // SPIRAL STAIRCASE: a 9x9 ring of four 1 m ramps around a 3x3 pillar, in the middle of the corridor. Every floor has a hole over it.
+  for(let n=1;n<=N;n++){const top=n*H,fc=n==N?shd(bc,.5):shd(bc,.78); // floor n (n=N is the rooftop)
+   const sl=(x0,x1,z0,z1)=>{if(x1-x0>.01&&z1-z0>.01)FL.push({k:'s',x:cx+(x0+x1)/2,z:cz+(z0+z1)/2,w:x1-x0,d:z1-z0,top,c:fc})};
+   sl(-hx,-4.5,-hz,hz);sl(4.5,hx,-hz,hz);sl(-4.5,4.5,-hz,-4.5);sl(-4.5,4.5,4.5,hz)}
+  for(let k=0;k<N;k++)[[-1.5,-3,6,3,'+x',0],[3,-1.5,3,6,'+z',1],[1.5,3,6,3,'-x',2],[-3,1.5,3,6,'-z',3]].forEach(([x,z,ww,dd,dir,q])=>FL.push({k:'r',x:cx+x,z:cz+z,w:ww,d:dd,dir,h:1,b:k*H+q,c:shd(bc,.55)}));
+  w.push([cx,cz,3,3,N*H,0,shd(bc,.7)]); // centre pillar
+  const P=(x,z,ww,dd)=>w.push([cx+x,cz+z,ww,dd,1.2,N*H,shd(bc,.6)]);
+  P(0,-hz,W,.4);P(0,hz,W,.4);P(-hx,0,.4,D);P(hx,0,.4,D);
+  { // PARKOUR to the first floor: three blocks (1.2 / 2.4 / 3.6 m) in front of a window opening
+   const sg=idx%2?1:-1,xr=-hx*.44,pc=shd(bc,.85);[[1.45,3.6],[4.65,2.4],[7.85,1.2]].forEach(([o,t])=>blk(cx+xr,cz+sg*(hz+o),2.2,2.2,t,pc))}
+  const ps=(n,k)=>{let x,z;if(n==N){x=cx+(rnd()<.5?-1:1)*ri(5,hx-3);z=cz+ri(-hz+4,hz-4)}else{x=cx+(rnd()<.5?-1:1)*ri(3.8,cw-1);z=cz+SZ(ri(-hz+6,hz-6))}PK.push({x,y:H*n,z,k})};
   for(let n=0;n<=N;n++){if(n==N){ps(n,'sup');ps(n,'sup');ps(n,'med')}else{ps(n,rnd()<.6?'med':'arm');if(rnd()<.6)ps(n,rnd()<.5?'med':'arm')}}};
  building(0,0,50,100,10,true,0);
  [[-150,-150],[150,-150],[-150,150],[150,150]].forEach(([x,z],i)=>{building(x,z,40,70,6,false,i+1);
@@ -174,13 +184,21 @@ function makeBR(){
    if(RDS.some(r=>Math.abs(cx-r)<hx+10||Math.abs(cz-r)<hz+8))continue; // keep the roads free for cars
    if(RC.some(q=>Math.abs(cx-q[0])<hx+q[2]+10&&Math.abs(cz-q[1])<hz+q[3]+8))continue;
    RC.push([cx,cz,hx,hz]);building(cx,cz,W,D,N,false,made+5);made++}}
+ const PKC=[];{ // PARKOUR PARKS: jump from block to block up to a platform with good loot (bots run these too)
+  let ks=3331;const kr=()=>(ks=(ks*1664525+1013904223)>>>0)/4294967296,kri=(a,b)=>a+kr()*(b-a),KC=[0xe8a33d,0x3d8fe8,0x4dc26a,0xe85d6d,0xb36be8],WL=['w_ak','w_m4','w_vector','w_awp'];
+  for(let t=0;t<900&&PKC.length<10;t++){const x0=kri(-R+80,R-80),z0=kri(-R+80,R-80);
+   if(RDS.some(r=>Math.abs(x0-r)<48||Math.abs(z0-r)<48)||!ok(x0,z0,36)||BLD.some(B=>Math.abs(B.cx-x0)<B.hx+48&&Math.abs(B.cz-z0)<B.hz+48))continue;
+   used.push([x0,z0,36]);const HS=[.9,1.9,2.9,2.0,3.0,2.1,3.1,3.6],pts=[];let a=kr()*6.283,x=x0-Math.cos(a)*17,z=z0-Math.sin(a)*17;
+   HS.forEach((top,i)=>{a+=kri(-.3,.3);x+=Math.cos(a)*4.1+kri(-.5,.5);z+=Math.sin(a)*4.1+kri(-.5,.5);const last=i==HS.length-1,sz=last?4.6:(i%2?1.9:2.5);blk(x,z,sz,sz,top,KC[(i+PKC.length)%5]);pts.push([x,z,top])});
+   const q=pts[pts.length-1];PK.push({x:q[0]-1,y:3.6,z:q[1]-1,k:WL[PKC.length%4]},{x:q[0]+1,y:3.6,z:q[1]-1,k:'bag3'},{x:q[0],y:3.6,z:q[1]+1,k:'med'});
+   PKC.push({x:x0,z:z0,pts})}}
  for(let i=0;i<170;i++){const x=ri(-R+10,R-10),z=ri(-R+10,R-10),r=ri(1.4,3.2);if(!ok(x,z,r+2))continue;used.push([x,z,r+2]);w.push([x,z,r*2,r*1.7,ri(1.6,3),0,0x77736c])} // rocks
  for(let i=0;i<110;i++){const x=ri(-R+10,R-10),z=ri(-R+10,R-10),l=ri(4,8),a=rnd()<.5;if(!ok(x,z,l*.6))continue;used.push([x,z,l*.6]);w.push([x,z,a?l:.6,a?.6:l,1.3,0,0x8d8a80])} // low cover walls
  for(let i=0;i<220;i++){const x=ri(-R+8,R-8),z=ri(-R+8,R-8);if(!ok(x,z,2.4))continue;used.push([x,z,2.4]);w.push([x,z,.7,.7,3.2,0,0x5a3d22],[x,z,4,4,2.4,3.2,0x2f6b34])} // trees
  for(let i=0;i<150;i++){const x=ri(-R+15,R-15),z=ri(-R+15,R-15);if(!ok(x,z,2))continue;PK.push({x,y:0,z,k:rnd()<.6?'med':'arm'})} // loot on the ground
  // extra loot: bags (Lv1 low floors/ground, Lv2 mid floors, Lv3 high floors + rooftop), ammo packs, grenades
  {let ls=991;const lr=()=>(ls=(ls*1664525+1013904223)>>>0)/4294967296,lri=(a,b)=>a+lr()*(b-a);
-  BLD.forEach(B=>{for(let n=0;n<=B.N;n++){const f=n/B.N,roof=n==B.N,at=()=>roof?[B.cx+(lr()<.5?-1:1)*lri(5,B.hx-3),B.cz+lri(-B.hz+4,B.hz-4)]:[B.cx+(lr()<.5?-1:1)*lri(3.8,B.cw-1),B.cz+lri(-B.hz+6,B.hz-6)],add=k=>{const q=at();PK.push({x:q[0],y:4*n,z:q[1],k})};
+  BLD.forEach(B=>{for(let n=0;n<=B.N;n++){const f=n/B.N,roof=n==B.N,at=()=>roof?[B.cx+(lr()<.5?-1:1)*lri(5,B.hx-3),B.cz+lri(-B.hz+4,B.hz-4)]:[B.cx+(lr()<.5?-1:1)*lri(3.8,B.cw-1),B.cz+SZ(lri(-B.hz+6,B.hz-6))],add=k=>{const q=at();PK.push({x:q[0],y:4*n,z:q[1],k})};
    if(roof){add('bag3');add('ammo');add('gren')}
    else{if(lr()<.45)add(f<.34?'bag1':f<.67?(lr()<.6?'bag2':'bag1'):(lr()<.5?'bag3':'bag2'));if(lr()<.55)add('ammo');if(lr()<.3)add('gren')}}});
   for(let i=0;i<150;i++){const x=lri(-R+15,R-15),z=lri(-R+15,R-15);if(!ok(x,z,2))continue;const r=lr();PK.push({x,y:0,z,k:r<.34?'bag1':r<.72?'ammo':'gren'})}}
@@ -188,12 +206,12 @@ function makeBR(){
   let ws=5113;const wr=()=>(ws=(ws*1664525+1013904223)>>>0)/4294967296,wri=(a,b)=>a+wr()*(b-a),pk=a=>a[Math.floor(wr()*a.length)];
   const OUT=['usp','glock','mp5','nova','scout','vector','ak','m4','usp','glock','mp5','nova','awp'],L1=['usp','glock','mp5','nova','scout','mp5','nova'],L2=['mp5','nova','scout','vector','ak','m4','vector'],L3=['ak','m4','vector','awp','awp','scout','ak'];
   BLD.forEach(B=>{for(let n=0;n<=B.N;n++){const f=n/B.N,roof=n==B.N,L=roof?L3:f<.34?L1:f<.67?L2:L3,cnt=roof?3:(n==0?2:(wr()<.6?2:1));
-   for(let k=0;k<cnt;k++){const x=roof?B.cx+(wr()<.5?-1:1)*wri(5,B.hx-3):B.cx+(wr()<.5?-1:1)*wri(3.8,B.cw-1),z=B.cz+(roof?wri(-B.hz+4,B.hz-4):wri(-B.hz+6,B.hz-6));PK.push({x,y:4*n,z,k:'w_'+pk(L)})}}});
+   for(let k=0;k<cnt;k++){const x=roof?B.cx+(wr()<.5?-1:1)*wri(5,B.hx-3):B.cx+(wr()<.5?-1:1)*wri(3.8,B.cw-1),z=B.cz+(roof?wri(-B.hz+4,B.hz-4):SZ(wri(-B.hz+6,B.hz-6)));PK.push({x,y:4*n,z,k:'w_'+pk(L)})}}});
   for(let i=0,c=0;i<3000&&c<240;i++){const x=wri(-R+15,R-15),z=wri(-R+15,R-15);if(!ok(x,z,2))continue;PK.push({x,y:0,z,k:'w_'+pk(OUT)});c++}}
  const VH=[];{let vs=4242;const vr=()=>(vs=(vs*1664525+1013904223)>>>0)/4294967296; // CARS + MOTORBIKES parked along the roads (same for every player)
   for(let i=0;i<60;i++){const r=RDS[Math.floor(vr()*RDS.length)],along=(vr()*2-1)*(R-25),side=(vr()<.5?-1:1)*(r?5:6),ax=vr()<.5,k=i%5<3?'car':'moto';
    const x=ax?along:r+side,z=ax?r+side:along;if(Math.hypot(x,z)<60)continue;VH.push({x,z,ry:ax?(vr()<.5?Math.PI/2:-Math.PI/2):(vr()<.5?0:Math.PI),k})}}
- return{n:'Battle Royale 🪂',br:1,R,sky:0x9cc8ee,fl:0x6f9a58,wc:0x8a7a64,ow:0x3a3f44,fc:0x8a8a90,f:FL,w,bld:BLD.slice(),pk:PK,zip:ZIP,veh:VH}}
+ return{n:'Battle Royale 🪂',br:1,R,sky:0x9cc8ee,fl:0x6f9a58,wc:0x8a7a64,ow:0x3a3f44,fc:0x8a8a90,f:FL,w,bld:BLD.slice(),pk:PK,zip:ZIP,veh:VH,pkc:PKC}}
 MAPS.push(makeBR());
 // Heroes (streetwear-tactical squad). jc=jacket pc=pants bc=boots it=inner top sk=skin hr=hair hs=hair style ac=accessory ar=sci-fi armor
 // 9 heroes styled after the photo. Blue team = 4, Red team = 5.
@@ -407,7 +425,7 @@ function loadMap(i){
   y0=y0||0;const m=new T.Mesh(bgeo(w,h,d),wmat(k<4?M.ow:(cc||M.wc)));
   m.position.set(x,y0+h/2,z);m.castShadow=m.receiveShadow=true;mg.add(m);walls.push(m);solids.push({x,z,w,d,y0,top:y0+h})});
  (M.f||[]).forEach(f=>{ // second-floor slab / ramp
-  const mt=stdMat(M.fc||0x777777,TEX_W);let m;
+  const mt=f.c?wmat(f.c):stdMat(M.fc||0x777777,TEX_W);let m;
   if(f.k=='s'){m=new T.Mesh(bgeo(f.w,.4,f.d),mt);m.position.set(f.x,f.top-.2,f.z)}
   else{const dr=f.dir,hz=dr[1]=='x',L=hz?f.w:f.d,sl=Math.atan2(f.h,L),len=Math.hypot(L,f.h);
    m=new T.Mesh(bgeo(hz?len:f.w,.3,hz?f.d:len),mt);m.position.set(f.x,(f.b||0)+f.h/2-.15,f.z);
@@ -605,10 +623,10 @@ function kBuild(H,ng){
  if(H.sc!=null){const scm=kMat('knit',H.sc);if(H.fm&&H.hs=='lob'){tor(.086,.04,0,1.555,.01,scm,{rx:1.5708,sz:.9});tor(.08,.036,0,1.6,0,scm,{rx:1.5708,sz:.9})}else{cyl(.07,.082,.1,0,1.585,0,scm,{sz:.95});tor(.07,.017,0,1.635,0,scm,{rx:1.5708})}}
  if(H.ch){add(new T.TorusGeometry(.075,.0045,5,14,Math.PI),mtl,0,1.545,.168,{rz:Math.PI,rx:-.25});add(new T.TorusGeometry(.1,.0045,5,14,Math.PI),mtl,0,1.56,.162,{rz:Math.PI,rx:-.25});box(.02,.03,.008,0,1.445,.165,mtl)}
 // ---------- tactical backpack: main bag, top flap, front pocket, side pouches, bed roll, water bottle, shoulder + chest straps ----------
- {const bpc=kLum(H.jc)>110?0x2e3428:0x6b5a3c,bpm=kMat('nylon',bpc),bpd=kMat('nylon',kCl(bpc,.72));slot='g';hd=0;
+ {const bpm=jd,bpd=jm2;slot='g';hd=0;
   box(.34,.46,.17,0,1.28,-.245,bpm);box(.31,.15,.19,0,1.5,-.245,bpd);box(.27,.2,.07,0,1.2,-.355,bpd);
   [-1,1].forEach(s=>{box(.06,.2,.1,s*.2,1.19,-.245,bpd);box(.045,.04,.4,s*.12,1.535,-.07,blk);box(.045,.42,.02,s*.11,1.32,.147,blk)});
-  cyl(.055,.055,.33,0,1.03,-.25,bpd,{rz:1.5708});cyl(.032,.032,.2,.2,1.2,-.245,mtl,{});box(.2,.02,.012,0,1.37,.152,blk)}
+  cyl(.055,.055,.33,0,1.03,-.25,bpd,{rz:1.5708});cyl(.032,.032,.2,.2,1.2,-.245,blk,{});box(.2,.02,.012,0,1.37,.152,blk)}
  // shoulders + arms holding a rifle
  const cuffM=jt=='field'?jd:jd,hand=H.gl?glv:skm;
  [-1,1].forEach(s=>{sph(.085,s*SX,1.5,0,jm,{sy:.95})});
@@ -1260,7 +1278,8 @@ function brBots(dt){
   else if(botLoot(b,dt)){[dx,dz]=b.cm;sp*=D.ex?1.35:D.pro?1.25:.95}
   else if(bClimb(b,dt)){[dx,dz]=b.cm;sp*=.95}
   else{
-   if(!b.pg||Math.hypot(b.pg[0]-b.x,b.pg[1]-b.z)<3||b.pgt<=0){
+   if(b.pkc){const q=b.pkc.c.pts[b.pkc.i];if(now>b.pkc.t||Math.hypot(q[0]-b.x,q[1]-b.z)<1.6){b.pkc.i++;if(now>b.pkc.t||b.pkc.i>=b.pkc.c.pts.length){b.pkc=null;b.pg=null}else{const n=b.pkc.c.pts[b.pkc.i];b.pg=[n[0],n[1]]}}}
+   if(!b.pkc&&(!b.pg||Math.hypot(b.pg[0]-b.x,b.pg[1]-b.z)<3||b.pgt<=0)){
     b.pg=null;
     if(!D.pro&&(FFA||b.gun)&&b.team!=0&&hum.length&&Math.random()<D.al){ // alert: go look for a player (normal = rough idea, extreme = exact)
      let hn=null,hd=1e9;for(const h of hum){const d=Math.hypot(h.e.x-b.x,h.e.z-b.z);if(d<hd){hd=d;hn=h.e}}
@@ -1269,6 +1288,7 @@ function brBots(dt){
     if(D.pro&&b.gun&&Math.random()<.65){const a=Math.random()*6.283,d=Math.random()*Math.max(8,tr*.55),x=tx+Math.cos(a)*d,z=tz+Math.sin(a)*d;if(Math.abs(x)<BRR-5&&Math.abs(z)<BRR-5)b.pg=[x,z]} // pro knows everyone ends up in the circle
     for(let k=0;k<8&&!b.pg;k++){const a=Math.random()*6.283,d=15+Math.random()*50,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;
      if(Math.hypot(x-Z.cx,z-Z.cz)<Math.max(6,Z.r-8)&&Math.abs(x)<BRR-5&&Math.abs(z)<BRR-5)b.pg=[x,z]}
+    if(BR&&!FFA&&!b.cs&&(b.y||0)<1&&MAPS[map].pkc&&Math.random()<.2){let bc=null,bd=140;for(const c of MAPS[map].pkc){const d=Math.hypot(c.x-b.x,c.z-b.z);if(d<bd&&Math.hypot(c.x-Z.cx,c.z-Z.cz)<Z.r-12){bd=d;bc=c}}if(bc){b.pkc={c:bc,i:0,t:now+70};b.pg=[bc.pts[0][0],bc.pts[0][1]]}} // go and parkour
     if(!b.pg)b.pg=[Z.cx,Z.cz];b.pgt=D.ex?5:10}
    [dx,dz]=nv(b.pg[0]-b.x,b.pg[1]-b.z);sp*=.85}
   // --- stuck on a wall? slide sideways for a moment ---
@@ -1797,18 +1817,19 @@ function vBoom(v){if(v.dead)return;v.dead=1;v.hp=0;v.v=0;v.smT=30;
  if(isHost)bots.forEach(b=>{if(b.hp<=0||b.pl||b.air)return;const d=dmgAt(pt,b.x,(b.y||0)+.9,b.z,140);if(d>0){b.hp-=d;if(v.la)reg('B'+b.i,v.la,'Explosion',d)}});
  toast(v.k=='car'?'💥 Car destroyed!':'💥 Motorbike destroyed!',1.6)}
 // ================= CAR / MOTORBIKE VOICE: engine sound that follows speed + horn "pi-pip" so teammates know where to get in =================
-let EG=null,hornT=0;
+let EG=null,hornT=0,engT=0,bkTxt='';
 function engineTick(dt){
- const c=AU.ctx;if(!c)return;
- if(!EG){if(c.state!='running')return;const o1=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),p=c.createStereoPanner?c.createStereoPanner():null;
-  o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=300;g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);if(p){g.connect(p);p.connect(AU.sg)}else g.connect(AU.sg);o1.start();o2.start();EG={o1,o2,f,g,p}}
+ const c=AU.ctx;if(!c||now<engT)return;engT=now+.08;                          // ~12 updates a second is plenty
  const t=c.currentTime;let best=null,bv=0;
- if(running&&BR&&!FFA&&AU.sfx&&c.state=='running')for(const v of V){if(v.dead||!v.d)continue;const own=v===me.vh,d=own?0:Math.hypot(v.x-me.x,v.z-me.z);if(d>90)continue;const vol=own?1:.9/(1+d/14);if(vol>bv){bv=vol;best=v}}
- if(!best){EG.g.gain.setTargetAtTime(0,t,.12);return}
+ if(running&&BR&&!FFA&&V.length&&AU.sfx&&c.state=='running')for(const v of V){if(v.dead||!v.d)continue;const own=v===me.vh,d=own?0:Math.hypot(v.x-me.x,v.z-me.z);if(d>90)continue;const vol=own?1:.9/(1+d/14);if(vol>bv){bv=vol;best=v}}
+ if(!best){if(EG){EG.g.gain.setTargetAtTime(0,t,.12);if(!EG.idle)EG.idle=now;else if(now-EG.idle>2.5){try{EG.o1.stop();EG.o2.stop()}catch(e){}EG=null}}return}
+ if(!EG){const o1=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),p=c.createStereoPanner?c.createStereoPanner():null;
+  o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=300;g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);if(p){g.connect(p);p.connect(AU.sg)}else g.connect(AU.sg);o1.start();o2.start();EG={o1,o2,f,g,p,idle:0}}
+ EG.idle=0;
  const sp=Math.abs(best.v),car=best.k=='car',fq=(car?46:68)+sp*(car?2.7:3.8)+Math.sin(now*(car?8:13))*(car?1.2:2);
- EG.o1.frequency.setTargetAtTime(fq,t,.06);EG.o2.frequency.setTargetAtTime(fq*.5,t,.06);EG.f.frequency.setTargetAtTime(240+sp*26,t,.1);
- EG.g.gain.setTargetAtTime(.075*bv*(.7+Math.min(1,sp/18)*.9),t,.08);
- if(EG.p){const dx=best.x-me.x,dz=best.z-me.z,d=Math.hypot(dx,dz);EG.p.pan.setTargetAtTime(best===me.vh?0:Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(d||1)))*.8,t,.1)}}
+ EG.o1.frequency.setTargetAtTime(fq,t,.08);EG.o2.frequency.setTargetAtTime(fq*.5,t,.08);EG.f.frequency.setTargetAtTime(240+sp*26,t,.12);
+ EG.g.gain.setTargetAtTime(.075*bv*(.7+Math.min(1,sp/18)*.9),t,.1);
+ if(EG.p){const dx=best.x-me.x,dz=best.z-me.z,d=Math.hypot(dx,dz);EG.p.pan.setTargetAtTime(best===me.vh?0:Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(d||1)))*.8,t,.12)}}
 function vehHorn(){const v=me.vh;if(!v||v.dead||now<hornT)return;hornT=now+.55;
  sfx(v.k=='car'?'horn':'horn2',v.x,v.z);if(BR)noise(v.x,v.z,'H'); // enemies nearby can hear it too
  fxSend({t:'hn',id:myVid(),i:v.i,k:v.k,x:+v.x.toFixed(1),z:+v.z.toFixed(1)});hornMark(v)}
@@ -2046,7 +2067,7 @@ function wPrompt(){const el=$('wsw');if(!el)return;
 function wSwap(y){if(wCand<0)return;const i=wCand,p=PU[i];wCand=-1;wShown=-2;if(p&&p.on){if(y)grabGun(p);else wDis=i}wPrompt()}
 // ================= REALISTIC LOOT: medkit, heavy armor, backpacks Lv1-3, ammo box, grenades, supply crate, airdrop =================
 const ITI={med:['💊 Medkit','#5dff8a',0x33dd66,1.25],arm:['🦺 Heavy Armor','#6fb6ff',0x3399ff,1.2],sup:['🎁 Supply Crate','#ffd84a',0xffcc22,1.25],drop:['📦 AIRDROP','#ff9a3a',0xff8800,1],
- bag1:['🎒 Bag Lv1 · 6 slots','#e4e4e4',0xdddddd,1.3],bag2:['🎒 Bag Lv2 · 10 slots','#c9a0ff',0xb060ff,1.3],bag3:['🎒 Bag Lv3 · 15 slots','#ff6b85',0xff3355,1.3],ammo:['🔫 Ammo Pack','#e6c27a',0xc8a060,1.2],gren:['💣 Grenades x2','#c8e63c',0x99bb22,1.25]};
+ bag1:['🎒 Bag Lv1 · 6 slots','#7dff8a',0x3fd04a,1.3],bag2:['🎒 Bag Lv2 · 10 slots','#6fb6ff',0x2f7cff,1.3],bag3:['🎒 Bag Lv3 · 15 slots','#ffb347',0xff8a1f,1.3],ammo:['🔫 Ammo Pack','#e6c27a',0xc8a060,1.2],gren:['💣 Grenades x2','#c8e63c',0x99bb22,1.25]};
 const ITC={};
 function itLabel(k,n){const ck='L'+k+(n?'x'+n:'');if(ITC[ck])return ITC[ck];const c=document.createElement('canvas');c.width=288;c.height=56;const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.68)';g.fillRect(0,0,288,56);g.strokeStyle=ITI[k][1];g.lineWidth=3;g.strokeRect(1.5,1.5,285,53);g.fillStyle=ITI[k][1];g.font='bold 22px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n&&k=='gren'?'💣 Grenades x'+n:n>1?ITI[k][0]+' x'+n:ITI[k][0],144,29);
  return ITC[ck]=new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:true})}
@@ -2062,7 +2083,7 @@ function buildItem(k){const g=new T.Group(),S_=(c,m,r,e)=>gm(c,m,r,e==null?.6:e)
  else if(k=='arm'){const O=S_(0x3b4634,.05,.85),P=S_(0x24272b,.6,.45),B=S_(0x2a67c9,.25,.5),F=S_(0x2f382a,.05,.9);
   bx(.56,.62,.15,0,0,0,O);bx(.4,.46,.05,0,.02,.1,P);bx(.4,.46,.05,0,.02,-.1,P);bx(.4,.05,.052,0,.2,.1,B);bx(.12,.2,.16,-.2,.38,0,O);bx(.12,.2,.16,.2,.38,0,O);bx(.64,.14,.18,0,-.25,0,F);
   for(let i=0;i<3;i++){bx(.12,.15,.06,-.16+i*.16,-.2,.14,O);bx(.1,.03,.065,-.16+i*.16,-.14,.14,DK)}bx(.1,.1,.02,0,.1,.13,GR)}
- else if(k[0]=='b'&&k.length==4){const L=+k[3],C=[0xb9bdc2,0x7a4bd1,0xd2263d][L-1],Dk=[0x6b7076,0x4a2a8a,0x7a1424][L-1],z=[[.42,.52,.24],[.52,.64,.3],[.62,.78,.36]][L-1],w=z[0],h=z[1],d=z[2],F=S_(C,.02,.88,.35),FD=S_(Dk,.02,.88,.35),BLK=S_(0x1b1b1d,.2,.7);
+ else if(k[0]=='b'&&k.length==4){const L=+k[3],C=[0x3fae4a,0x2f7cff,0xff8a1f][L-1],Dk=[0x24702c,0x1a4aa8,0xa84f00][L-1],z=[[.42,.52,.24],[.52,.64,.3],[.62,.78,.36]][L-1],w=z[0],h=z[1],d=z[2],F=S_(C,.02,.88,.35),FD=S_(Dk,.02,.88,.35),BLK=S_(0x1b1b1d,.2,.7);
   bx(w,h,d,0,0,0,F);bx(w*1.03,h*.3,d*1.06,0,h*.36,0,FD);bx(w*.8,h*.4,d*.36,0,-h*.12,d*.62,F);bx(w*.8,.02,d*.37,0,-h*.12+h*.2,d*.62,FD);
   bx(.05,h*.9,.03,-w*.28,0,-d*.52,BLK);bx(.05,h*.9,.03,w*.28,0,-d*.52,BLK);bx(w*.7,.012,.01,0,h*.2,d*.5,BLK);
   if(L>=2){bx(w*.18,h*.4,d*.7,-w*.6,-h*.2,0,FD);bx(w*.18,h*.4,d*.7,w*.6,-h*.2,0,FD)}
@@ -2097,7 +2118,7 @@ function brExtras(dt){
  if(BR&&running&&V.length)vehTick(dt);
  const on=BR&&running,xt=$('xt');if(now>xtT)xt.classList.add('h');
  $('mm').classList.toggle('h',!(on||editing));$('md').classList.toggle('h',!(editing||(on&&touch)));
- $('bk').classList.toggle('h',!(editing||(on&&touch&&!FFA)));$('hn').classList.toggle('h',!(editing||(on&&touch&&!!me.vh)));if(on&&!FFA)$('bkc').textContent=bagUsed()+'/'+bagCap();
+ $('bk').classList.toggle('h',!(editing||(on&&touch&&!FFA)));$('hn').classList.toggle('h',!(editing||(on&&touch&&!!me.vh)));if(on&&!FFA){const bt=bagUsed()+'/'+bagCap();if(bt!==bkTxt){bkTxt=bt;$('bkc').textContent=bt}}
  if(bagOpen){if(!on||FFA||me.hp<=0||buy||editing)closeBag();else{const sg=bagSg();if(sg!==bagSig2){bagSig2=sg;bagRender()}}}
  const a=ctxA();$('pa').classList.toggle('h',!(editing||a));
  if(a&&a!=lastA){lastA=a;const L={jump:['✈','JUMP'],chute:['🪂','PARACHUTE'],zip:['🪢','ZIPLINE'],zipb:['🪢','ZIP BACK'],climb:['🧗','CLIMB'],let:['⬇','LET GO'],drive:['🚗','DRIVE'],ride:['🏍','DRIVE'],seat:['🪑','RIDE'],out:['🚪','EXIT']}[a];$('pa').innerHTML='<div style="text-align:center;line-height:1.05">'+L[0]+'<br><span style="font-size:10px">'+L[1]+'</span></div>'}
@@ -2114,7 +2135,8 @@ function brExtras(dt){
  if(!FFA&&brZ&&adN<8&&t>=60+100*adN){const q=((adN+1)*2654435761)>>>0,x=((q%1000)/1000*2-1)*BRR*.6,z=(((q>>>10)%1000)/1000*2-1)*BRR*.6;AD.push({x,z,y:130,ad:1,m:mkPickup(x,130,z,'drop').m});adN++;toast('📦 AIRDROP! Look for the yellow square on the minimap',3)}
  AD.forEach((a,i)=>{if(a.got)return;{const cn=a.m.getObjectByName&&a.m.getObjectByName('cn');if(cn)cn.visible=a.y>.5}if(a.y>0){a.y=Math.max(0,a.y-6*dt);a.m.position.y=a.y+.7}else if(!me.pl&&me.hp>0&&Math.hypot(me.x-a.x,me.z-a.z)<2.4&&Math.abs(me.y||0)<2.5){a.got=1;a.m.visible=false;take('drop');fxSend({t:'lp',i,ad:1})}});
  wCand=-1;let wBest=1e9;
- PU.forEach((p,i)=>{if(!p.on)return;{const dd=Math.hypot(me.x-p.x,me.z-p.z),dy=Math.abs((me.y||0)-p.y),dr=p.k=='drop',bx=p.k=='box',fr=dr?70:bx?45:22,
+ PU.forEach((p,i)=>{if(!p.on)return;{if(Math.abs(me.x-p.x)>72||Math.abs(me.z-p.z)>72){if(p.m.visible)p.m.visible=false;return}
+  const dd=Math.hypot(me.x-p.x,me.z-p.z),dy=Math.abs((me.y||0)-p.y),dr=p.k=='drop',bx=p.k=='box',fr=dr?70:bx?45:22,
    nr=dd<fr&&(dr||dy<3.4);                           // far away or on another floor (rooftop vs 1st floor) = not drawn at all
   if(p.m.visible!==nr)p.m.visible=nr;if(!nr)return;
   const lb=p.m.userData.lb;if(lb){const sh=dr?dd<45:dd<(bx?12:8)&&dy<2.6;if(lb.visible!==sh)lb.visible=sh}   // names only when you are right next to it
@@ -2182,15 +2204,25 @@ function bClimb(b,dt){
   if(!best||bd>120||Math.random()<.3)return false;b.bd=best;b.fl=1+Math.floor(Math.random()*best.N);b.cs=1;b.cst=0}
  const B=b.bd;if(!B){b.cs=0;return false}
  b.cst=(b.cst||0)+dt;if(b.cst>150){b.cs=0;b.bd=null;return false}
- const ex=B.cx+B.hx+2.1,e0=B.cz-B.E,N=B.N,y=b.y||0,go=(x,z)=>{const l=Math.hypot(x-b.x,z-b.z)||1;b.cm=[(x-b.x)/l,(z-b.z)/l];return l},ramp=sg=>{const dx=(ex-b.x)*.8,l=Math.hypot(dx,1);b.cm=[dx/l,sg/l]};
- if(b.cs==1){if(go(ex,e0-2)<1.6)b.cs=2;return true}
- if(b.cs==2){const n=b.fl;if(n<N?b.z>=e0+10*n+1.5:y>=4*N-.45){b.cs=25;return true}ramp(1);return true}
- if(b.cs==25){const n=b.fl;go(B.cx+B.hx-3.5,n<N?e0+10*n+1.7:b.z);if(b.x<B.cx+B.hx-1.5){b.cs=3;b.ct=18+Math.random()*25;b.pg=null}return true}
+ const cx=B.cx,cz=B.cz,y=b.y||0,go=(x,z)=>{const l=Math.hypot(x-b.x,z-b.z)||1;b.cm=[(x-b.x)/l,(z-b.z)/l];return l},
+  W=[[-3,-3],[3,-3],[3,3],[-3,3]],WR=[W[0],W[3],W[2],W[1]];
+ // UP: east door -> corridor -> round the pillar to the start of the spiral -> walk the ring (4 corners = 1 floor)
+ if(b.cs==1){if(go(cx+B.hx+2.5,cz+1)<1.8)b.cs=2;return true}
+ if(b.cs==2){if(go(cx+5,cz+1)<1.3)b.cs=21;return true}
+ if(b.cs==21){if(go(cx+5.1,cz-5.1)<1.3)b.cs=22;return true}
+ if(b.cs==22){if(go(cx-5,cz-5.1)<1.3){b.cs=23;b.rw=0}return true}
+ if(b.cs==23){const q=W[b.rw%4];if(go(cx+q[0],cz+q[1])<1.1){b.rw++;if(b.rw>=4*b.fl+1)b.cs=25}return true}
+ if(b.cs==25){if(go(cx-5.2,cz-3)<1.2){b.cs=3;b.ct=18+Math.random()*25;b.pg=null}return true}
  if(b.cs==3){b.ct-=dt;if(b.ct<=0){b.cs=4;return true}
   if(!b.pg||Math.hypot(b.pg[0]-b.x,b.pg[1]-b.z)<2.5)b.pg=[B.cx+(Math.random()*2-1)*(B.hx-3),B.cz+(Math.random()*2-1)*(B.hz-3)];
   go(b.pg[0],b.pg[1]);return true}
- if(b.cs==4){const fc=Math.round(y/4);if(y<1.2){b.cs=0;b.bd=null;return false}
-  if(b.x<B.cx+B.hx+.8)go(ex,fc>=N?B.cz+B.E-3:e0+10*fc+1.7);else ramp(-1);return true}
+ // DOWN: back to the stairwell, walk the ring the other way, then out through the east door
+ if(b.cs==4){if(y<1.2){b.cs=42;return true}if(go(cx-5.2,cz-3)<1.3){b.cs=41;b.rw=0}return true}
+ if(b.cs==41){if(y<.9){b.cs=42;return true}const q=WR[b.rw%4];if(go(cx+q[0],cz+q[1])<1.1)b.rw++;return true}
+ if(b.cs==42){if(go(cx-5,cz-5.1)<1.3)b.cs=43;return true}
+ if(b.cs==43){if(go(cx+5.1,cz-5.1)<1.3)b.cs=44;return true}
+ if(b.cs==44){if(go(cx+5,cz+1)<1.3)b.cs=45;return true}
+ if(b.cs==45){if(go(cx+B.hx+3,cz+1)<1.8){b.cs=0;b.bd=null;return false}return true}
  b.cs=0;return false}
 
 // ---------- killcam (7s replay of how you died) + spectate teammates ----------
