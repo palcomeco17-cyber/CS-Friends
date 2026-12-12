@@ -194,7 +194,7 @@ function makeBR(){
    const x=ax?along:r+side,z=ax?r+side:along;if(Math.hypot(x,z)<60)continue;VH.push({x,z,ry:ax?(vr()<.5?Math.PI/2:-Math.PI/2):(vr()<.5?0:Math.PI),k})}}
  return{n:'Battle Royale 🪂',br:1,R,sky:0x9cc8ee,fl:0x6f9a58,wc:0x8a7a64,ow:0x3a3f44,fc:0x8a8a90,f:FL,w,bld:BLD.slice(),pk:PK,zip:ZIP,veh:VH}}
 // ---------- BIG classic maps: every classic map is scaled up (heights stay the same) + extra cover walls to flank around ----------
-const CK=1.8; // map size multiplier (1 = old size)
+const CK=3.6; // map size multiplier (1 = old size)
 MAPS.forEach((M,mi)=>{const K=CK;
  M.R=30*K;
  M.w=M.w.map(([x,z,w,d,h,y,c])=>[x*K,z*K,w*K,d*K,h,y,c]);
@@ -202,19 +202,27 @@ MAPS.forEach((M,mi)=>{const K=CK;
  M.sp=(M.sp||[[[-26,26,19,28,0]],[[-26,26,-28,-19,0]]]).map(t=>t.map(([a,b,c,d,y])=>[a*K,b*K,c*K,d*K,y]));
  if(M.ns)M.ns=M.ns.map(([x,z,t])=>[x*K,z*K,t]);
  if(M.st)M.st=M.st.map(q=>q.map(v=>v*K));
+ // second floor on every map: two mirrored decks, each with a ramp on both sides
+ {const Z=57,hits=(x,z,f)=>Math.abs(x-f.x)<18+f.w/2+2&&Math.abs(z-f.z)<5+f.d/2+2;
+  const X=[0,24,-24,48,-48,80,-80].find(x=>!M.f.some(f=>hits(x,Z,f)||hits(-x,-Z,f)));
+  if(X!==undefined){for(const[x,z]of[[X,Z],[-X,-Z]]){
+    M.w=M.w.filter(q=>{const over=(hw)=>Math.abs(q[0]-x)<q[2]/2+hw&&Math.abs(q[1]-z)<q[3]/2+6;return!(over(20)&&!over(8))&&!(over(8)&&(q[5]||0)+q[4]>3.5)});
+    M.f.push(SLAB(x,z,16,10),RAMP(x-13,z,10,4,'+x'),RAMP(x+13,z,10,4,'-x'));
+    M.w.push([x,z-4.8,16,.4,1.1,FH],[x,z+4.8,16,.4,1.1,FH]);
+    (M.st=M.st||[]).push([x-19,z,x-6,z],[x+19,z,x+6,z])}}}
  // extra walls: fixed seed (same for all players), mirrored so both teams get the same cover
  let sd=991+mi*137,n=0;const rnd=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
  const hit=(x,z,w,d,o,m)=>Math.abs(x-o[0])<(w+o[2])/2+m&&Math.abs(z-o[1])<(d+o[3])/2+m;
  const free=(x,z,w,d)=>!M.w.some(q=>hit(x,z,w,d,q,3))&&!M.f.some(f=>hit(x,z,w,d,[f.x,f.z,f.w,f.d],3))&&!(M.st||[]).some(q=>hit(x,z,w,d,[q[0],q[1],0,0],3)||hit(x,z,w,d,[q[2],q[3],0,0],3));
- for(let i=0;i<600&&n<14;i++){
-  const x=(rnd()*2-1)*(M.R-6),z=rnd()*29,len=5+rnd()*5,ax=rnd()<.5,w=ax?len:1.2,d=ax?1.2:len,h=rnd()<.3?1.2:3.2;
+ for(let i=0;i<2000&&n<40;i++){
+  const x=(rnd()*2-1)*(M.R-6),z=rnd()*.55*M.R,len=5+rnd()*5,ax=rnd()<.5,w=ax?len:1.2,d=ax?1.2:len,h=rnd()<.3?1.2:3.2;
   if(Math.abs(z)<d/2+2||!free(x,z,w,d)||!free(-x,-z,w,d))continue;
   M.w.push([x,z,w,d,h],[-x,-z,w,d,h]);n++}
 });
 // underground passages: two tunnels (mirrored), ramp down at each end, covered in the middle
-const UL=24,UR=10,UD=3.3,UW=5; // half length, ramp length, depth, width
+const UL=48,UR=12,UD=3.3,UW=5; // half length, ramp length, depth, width
 MAPS.forEach(M=>{const open=x=>[1,-1].flatMap(a=>[1,-1].map(b=>[a*x,b*(UL-UR/2)]));
- const T=[30,22,38,46,14,7].find(x=>!open(x).some(([px,pz])=>(M.f||[]).some(f=>f.k=='r'&&Math.abs(px-f.x)<(UW+f.w)/2+1&&Math.abs(pz-f.z)<(UR+f.d)/2+1)))||30;
+ const T=[60,44,76,92,28,14].find(x=>!open(x).some(([px,pz])=>(M.f||[]).some(f=>f.k=='r'&&Math.abs(px-f.x)<(UW+f.w)/2+1&&Math.abs(pz-f.z)<(UR+f.d)/2+1)))||60;
  M.tn=[T,-T];
  M.w=M.w.filter(q=>q[5]>=1||!open(T).some(([px,pz])=>Math.abs(px-q[0])<(UW+q[2])/2+2&&Math.abs(pz-q[1])<(UR+q[3])/2+2));
 });
@@ -761,7 +769,7 @@ function hostStart(){NM.H=myName;sendNames();
  if(gmode=='br'||gmode=='ffa'){startBR();conns.forEach(c=>c.send({t:'start',br:1,ffa:gmode=='ffa'?1:0,diff,brN,wm}));return}
  const tk=tkOn?Math.max(5,Math.min(500,Math.round(+$('tkn').value)||100)):0;startGame(map,diff,tm.slice(),wm,tk);conns.forEach(c=>c.send({t:'start',map,diff,tm,wm,tk}))}
 function openHero(){$('s7').classList.remove('h');$('cf').disabled=false;$('cf').textContent=BR&&!FFA?'▶ PLAY':'✔ Confirm';$('wt2').textContent=isHost&&heroT<999?'⏱ '+heroT+'s':'';renderHero()}
-function showPv(){pv&&bg.remove(pv);pv=soldier(pickTeam,pickHero,{});pv.position.set(0,0,45.2)}
+function showPv(){pv&&bg.remove(pv);pv=soldier(pickTeam,pickHero,{});pv.position.set(0,0,90)}
 function renderHero(){
  const hr=$('hr');hr.innerHTML='';$('ht').textContent='CHOOSE YOUR HERO · '+(pickTeam?'🔴 RED':'🔵 BLUE');
  const mk=(el,t,on,f)=>{const b=document.createElement('button');b.textContent=t;b.className=on?'on':'';b.disabled=confirmed;b.onclick=f;el.appendChild(b)};
@@ -919,7 +927,7 @@ function net(){
 }
 
 // ---------- bot navigation (grid A*) ----------
-const NC=2,NN=54,NO=-54; // grid covers the big classic maps
+const NC=3,NN=72,NO=-108; // grid covers the big classic maps
 let NAV=null;
 function navBuild(){
  const g=[],free=[];
@@ -2443,7 +2451,7 @@ function loop(t){
   if(!deathTick(dt)){if(me.vh)vehCam();else if(TP())tpCam();else{cam.position.set(me.x,camH+(me.y||0),me.z);cam.rotation.set(pitch,yaw,0)}}
   tpUpdate(dt);
   gun.visible=ph!=1&&!scoped&&!dth&&!me.pl&&!me.vh&&!TP()&&!(BR&&!FFA&&(me.chute||inAir()));
-  if(ph==1){cam.position.set(0,1.4,48.5);cam.rotation.set(-.05,0,0);if(pv){pv.rotation.y=Math.sin(now*.8)*.7;const P=pv.userData.an;if(P){P.ph+=dt*5;P.a=.6;applyWalk(P)}}}
+  if(ph==1){cam.position.set(0,1.4,93.3);cam.rotation.set(-.05,0,0);if(pv){pv.rotation.y=Math.sin(now*.8)*.7;const P=pv.userData.an;if(P){P.ph+=dt*5;P.a=.6;applyWalk(P)}}}
   flash=Math.max(0,flash-dt);$('fl').style.opacity=flash;sqMarkers();bagHud();bagTick();
   $('hp').textContent='❤ '+Math.max(0,Math.round(me.hp))+(inv.armor===2?' 🦺':inv.armor?' 🛡':'')+(cheat&&shield>0?' 🛡'+Math.ceil(shield):'')+' · '+wp().n+(wp().knife?'':' '+(rl>0?'🔄':(UNL()?'∞':WA().m+'/'+WA().r)))+(!touch&&inv.gl?' 💣'+inv.gl:'')+(!touch&&inv.sm?' 💨'+inv.sm:'')+(me.pr?' 🧎':'')+(me.sl?' 🛷':'');
   {const tx=BR?'🔴 '+brHud():(myTeam?'You: 🔴':'You: 🔵')+'  |  🔵 '+alive(0)+' vs 🔴 '+alive(1),i=BR?tx.indexOf('🔴'):tx.lastIndexOf('🔴'),hh=tx.slice(0,i)+'<span id="rc">🔴</span>'+tx.slice(i+2);if($('bl').innerHTML!==hh)$('bl').innerHTML=hh}
@@ -2980,6 +2988,10 @@ function openVoice(){
  a.onended=()=>ovFinish(true);
  a.play().then(()=>{ovStarted(isFinite(a.duration)?a.duration*1000:6000);ovDuck(true)}).catch(e=>{
   if(e&&e.name=='NotAllowedError')ovFinish(false);else ovSpeak()})}
+// zing sounds timed with the title flashes; browsers may hold sound until the first tap
+{let done=false;const zing=()=>{if(done||ldGone)return;try{const A=new(window.AudioContext||window.webkitAudioContext)();if(A.state!='running'){A.resume().catch(()=>{});if(A.state!='running'){A.close();return}}done=true;
+  [0,.35,.7].forEach((d,i)=>{const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+d;o.type='sawtooth';o.frequency.setValueAtTime(500+i*200,t);o.frequency.exponentialRampToValueAtTime(3200+i*500,t+.18);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+(i==2?.9:.3));o.connect(g).connect(A.destination);o.start(t);o.stop(t+1)})}catch(e){}};
+ setTimeout(zing,900);addEventListener('pointerdown',zing)}
 function ldClose(){if(ldGone)return;ldGone=true;const L=$('ld');L.classList.add('out');setTimeout(()=>L.remove(),600)}
 function ldTick(){
  if(ldGone)return;const now_=performance.now();let tg;

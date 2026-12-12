@@ -193,3 +193,6 @@ button:disabled{opacity:.4}
 
 #mm.cl{width:128px;height:147px;border:0;border-radius:0;background:none}
 #gx{pointer-events:auto}
+
+#ld #ldl{animation:ldml 2.4s ease-out both,ldp 1.4s ease-in-out 2.4s infinite,ldzap 2.1s linear 2.4s infinite}
+@keyframes ldml{0%{opacity:.08;filter:blur(14px);transform:scale(1.5)}35%{opacity:.3;filter:blur(8px)}38%{opacity:1;filter:blur(2px) brightness(3)}44%{opacity:.2;filter:blur(7px)}52%{opacity:1;filter:brightness(3.5);transform:scale(1.12)}58%{opacity:.35;filter:blur(3px)}68%{opacity:1;filter:brightness(4) drop-shadow(0 0 30px #fff);transform:scale(1.18)}100%{opacity:1;filter:none;transform:scale(1)}}
