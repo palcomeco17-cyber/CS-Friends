@@ -178,22 +178,15 @@ button:disabled{opacity:.4}
 #wbag .wg{display:flex;align-items:center;gap:3px;pointer-events:none}
 #wbag .wdr{pointer-events:auto;width:30px;height:44px;border-radius:9px;background:#000c;border:2px solid #c44;color:#fff;font:bold 15px/1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #wbag .wdr small{font-size:7px;color:#f99;margin-top:2px}
-
-/* Battle Royale: bag button + bag panel (see loot, tap an item -> DROP) */
-#bk,#hn{position:fixed;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
-#s18{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,94vw);max-height:88vh;display:flex;flex-direction:column;gap:6px;background:#000e;border:2px solid #fa0;border-radius:14px;padding:8px 10px;z-index:8;pointer-events:auto;touch-action:pan-y}
-#bkh{display:flex;justify-content:space-between;align-items:center;font-size:15px}
-#bkh button{padding:3px 14px;font-size:15px}
-#bkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;overflow-y:auto;min-height:0;touch-action:pan-y}
-.bki{position:relative;background:#111c;border:2px solid #555;border-radius:10px;padding:5px 4px 6px;text-align:center;font-size:12px;line-height:1.25}
-.bki.sel{border-color:#f90;background:#4a3000;box-shadow:0 0 10px #f90a}
-.bki .ic{font-size:26px;line-height:1.2;min-height:34px}
-.bki img{width:96px;height:34px;display:block;margin:0 auto}
-.bki .n{font:bold 11px/1.2 system-ui,sans-serif;white-space:nowrap}
-.bki .a{font:bold 11px/1.2 system-ui,sans-serif;color:#ffd84a}
-.bki .q{position:absolute;right:5px;top:2px;font:bold 12px system-ui,sans-serif;color:#ffd84a}
-.bki .k{position:absolute;left:6px;top:2px;font:bold 10px system-ui,sans-serif;color:#bbb}
-.bkb{display:flex;gap:4px;justify-content:center;margin-top:5px}
-.bkb button{padding:5px 9px;font-size:13px}
-.bke{grid-column:1/-1;padding:18px 6px;opacity:.7;font-size:14px}
-#bkn{font-size:11px;opacity:.7;text-align:center}
+#bgb{position:fixed;width:52px;height:52px;border-radius:50%;background:#0004;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:auto}
+#bgp{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:min(310px,62vw);max-height:82vh;overflow:auto;background:#000e;border:2px solid #4aa3ff;border-radius:12px;padding:8px;z-index:8;color:#fff;font:13px system-ui,sans-serif;pointer-events:auto}
+#bgp .bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:14px}
+#bgp .bx{padding:4px 10px;background:#333;border-radius:8px;cursor:pointer}
+#bgp .bs{font:bold 10px system-ui,sans-serif;color:#7cc0ff;margin:6px 0 2px;letter-spacing:1px}
+#bgp .bi{display:flex;align-items:center;gap:7px;padding:5px;border-bottom:1px solid #fff2}
+#bgp .bi img{width:56px;height:20px;flex:none}
+#bgp .ic{font-size:24px;width:34px;text-align:center;flex:none}
+#bgp .bn{flex:1;min-width:0;display:flex;flex-direction:column}
+#bgp .bn small{color:#aaa;font-size:11px}
+#bgp .bb{padding:7px 9px;border:0;border-radius:8px;background:#c33;color:#fff;font:bold 12px system-ui,sans-serif;pointer-events:auto}
+#bgp .bb.g{background:#2a9d4a}
