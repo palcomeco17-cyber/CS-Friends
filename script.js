@@ -252,6 +252,10 @@ const HERO=[
   {n:'Frost',d:'White hair - glasses - mustard jacket - chains - gray cargo pants',jt:'field',jc:0xa98a3f,pc:0x666a72,bc:0xb79a5f,it:0x202022,sk:0xe3b998,hr:0xeceae3,hs:'spiky2',sg:'gls',sc:0x4e4d56,ch:1,gl:1,kp:1,sb:0xbab6aa,ey:0x7a8aa0},
   {n:'Snow',d:'Platinum bob - black cropped jacket - turtleneck - knee pads',jt:'crop',jc:0x18191c,pc:0x1b1c1f,bc:0x1d1d20,it:0x141416,tn:0x131315,sk:0xf5ddcc,hr:0xece6d3,hs:'bob',fm:1,gl:1,gf:1,kp:1,bt:1,ey:0x7da2c4,lip:0xb85f66},
   {n:'Volt',d:'Short brown hair - sunglasses - olive jacket - scarf - leg holster',jt:'field',jc:0x56603f,pc:0x474f33,bc:0x2c2c2e,it:0x232325,sk:0xd8a47f,hr:0x5a3b28,hs:'quiff',sg:'sun',sc:0x3c422e,hl:1,gl:1,ey:0x4a3526}]];
+HERO[0].forEach((h,i)=>{const[c,p,d]=[[0x5d6346,0x454a36,'Olive camo'],[0x6b7076,0x4a4f55,'Winter gray camo'],[0x8d7a58,0x6a5c42,'Desert tan camo'],[0x33373a,0x272a2d,'Night ops']][i%4];
+ Object.assign(h,{op:1,d:d+' · helmet, goggles, plate carrier',jt:'field',jc:c,pc:p,it:p,hc:p,bc:0x3b3226,hs:'none',sg:null,sc:null,tn:null,ch:0,ts:0,hl:1,gl:1,kp:1,bt:1})});
+HERO[1].forEach((h,i)=>{const[a,d]=[[0xa81f28,'Crimson'],[0xc2352b,'Scarlet'],[0x8c1620,'Dark red'],[0xb52a3a,'Ruby'],[0xa33a20,'Rust red']][i%5];
+ Object.assign(h,{op:2,ac:a,d:d+' and white combat armor',jt:'field',jc:0x25272c,pc:0x25272c,it:0x1b1c20,hc:0x1b1c20,bc:0x2a2b30,hs:'none',sg:null,sc:null,tn:null,ch:0,ts:0,hl:0,gl:1,kp:0,bt:1})});
 let map=0,diff='normal',tm=[2,2],fill=true,wm='all'; // wm = weapon mode: all | sn (sniper only) | kn (knife only)
 // tm = team sizes [Blue,Red]; fill = bots fill empty slots
 const modeStr=()=>tm[0]+'v'+tm[1];
@@ -634,7 +638,7 @@ const dk=(c,f)=>((((c>>16)&255)*f)<<16)|((((c>>8)&255)*f)<<8)|((c&255)*f);
 // fabric / leather / hair textures are painted once on a canvas and shared; every hero is built once as a few merged meshes and then reused by all bots.
 const kCl=(c,f)=>{const q=v=>Math.max(0,Math.min(255,Math.round(v*f)));return q(c>>16&255)<<16|q(c>>8&255)<<8|q(c&255)};
 const kLum=c=>(c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11;
-const KT={},KM={},KH={},KP={nylon:[.6,.55],knit:[.97,1],twill:[.9,.7],leather:[.5,.65],rubber:[.82,.45],hair:[.5,.45],skin:[.62,.1]};
+const KT={},KM={},KH={},KP={camo:[.92,.5],nylon:[.6,.55],knit:[.97,1],twill:[.9,.7],leather:[.5,.65],rubber:[.82,.45],hair:[.5,.45],skin:[.62,.1]};
 function kTex(kind){
  if(KT[kind])return KT[kind];
  const S=128,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
@@ -654,6 +658,7 @@ function kTex(kind){
  else if(kind=='rubber'){noise(1200,.14);for(let i=0;i<S;i+=16)ln(0,i,S,i,'rgba(0,0,0,.06)',2)}
  else if(kind=='hair'){for(let i=0;i<170;i++){const a=r()*S,b=r()*S,l=20+r()*60,dx=r()*6-3,c=r()<.5?'rgba(0,0,0,'+(.1+r()*.22)+')':'rgba(255,255,255,'+(.25+r()*.4)+')',w=.8+r()*1.6;
   for(const oy of[-S,0,S])ln(a,b+oy,a+dx,b+oy+l,c,w)}}
+ else if(kind=='camo'){for(let i=0;i<70;i++){x.fillStyle=['rgba(0,0,0,.34)','rgba(70,45,20,.28)','rgba(255,255,255,.55)','rgba(20,40,10,.3)'][i%4];const a=r()*S,b=r()*S,w=6+r()*15,h=4+r()*9,an=r()*3.14;wr((ox,oy)=>{x.beginPath();x.ellipse(a+ox,b+oy,w,h,an,0,6.2832);x.fill()})}noise(900,.09);folds(9,3,.08)}
  else noise(900,.05);
  const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());return KT[kind]=t}
 function kMat(kind,c){const k=kind+'|'+c;if(KM[k])return KM[k];const t=kTex(kind),p=KP[kind],m=new T.MeshStandardMaterial({color:c,map:t,bumpMap:t,bumpScale:p[1],roughness:p[0],metalness:0});m.userData.proj=1;return KM[k]=m}
@@ -729,7 +734,7 @@ function kBuild(H,ng){
  const lp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
  const F=!!H.fm,XS=F?1.02:1.12,ZS=.72,SX=F?.25:.27,jt=H.jt||'field';
  // materials
- const jn=jt=='hoodie'?'twill':'nylon',jm=kMat(jn,H.jc),jm2=kMat(jn,kCl(H.jc,.88)),jd=kMat('knit',kCl(H.jc,.78)),pm=kMat('twill',H.pc),pd=kMat('nylon',kCl(H.pc,.78)),
+ const jn=H.op==1?'camo':jt=='hoodie'?'twill':'nylon',jm=kMat(jn,H.jc),jm2=kMat(jn,kCl(H.jc,.88)),jd=kMat('knit',kCl(H.jc,.78)),pm=kMat(H.op==1?'camo':'twill',H.pc),pd=kMat('nylon',kCl(H.pc,.78)),
   bm=kMat('leather',H.bc),soleC=kLum(H.bc)>150?kCl(H.bc,.62):0x2c2c2f,so=kMat('rubber',soleC),lace=kMat('twill',kCl(H.bc,.8)),
   skm=kMat('skin',H.sk),im=kMat('knit',H.it),blk=kMat('rubber',0x17171a),mtl=gm(0xd2d2d6,1,.28,1),pad=kMat('rubber',0x26262b),
   gbk=gm(0x1c1c1f,.7,.4,.7),gb2=gm(0x111113,.6,.5,.5),hc=kMat(jn,H.hc||H.jc),glv=kMat('leather',0x151517);
@@ -784,7 +789,12 @@ function kBuild(H,ng){
  if(ng)kLast={jm,cuff:cuffM,hand,SX};else{
  arm([SX,1.48,0],[.3,1.2,.12],[.1,1.17,.3],[.1,1.17,.3]);
  arm([-SX,1.48,0],[-.08,1.2,.22],[.1,1.2,.52],[.1,1.2,.52]);
- box(.07,.1,.6,.1,1.24,.46,gbk);box(.03,.03,.3,.1,1.26,.9,gb2);box(.04,.14,.06,.1,1.13,.4,gbk)}   // rifle (menu/lobby soldiers get real articulated arms + gun instead)
+ box(.06,.095,.3,.1,1.24,.39,gbk);box(.056,.064,.26,.1,1.248,.66,gb2);[.59,.66,.73].forEach(z=>box(.064,.02,.025,.1,1.248,z,gbk));
+  cyl(.014,.014,.1,.1,1.255,.83,gb2,{rx:1.5708});cyl(.028,.028,.17,.1,1.255,.96,gbk,{rx:1.5708});          // barrel + suppressor
+  box(.045,.06,.14,.1,1.235,.18,gb2);box(.05,.125,.05,.1,1.215,.1,gbk);                                  // stock
+  box(.038,.09,.066,.1,1.155,.45,gb2,{rx:-.18});box(.036,.07,.064,.1,1.09,.468,gb2,{rx:-.38});            // curved magazine
+  box(.034,.09,.045,.1,1.165,.31,gbk,{rx:.3});box(.045,.02,.2,.1,1.297,.42,gb2);                          // grip + rail
+  box(.052,.05,.07,.1,1.333,.41,gbk);box(.036,.03,.006,.1,1.338,.448,gm(0xff6a30,.4,.15,1.4))}           // red-dot sight   // rifle (menu/lobby soldiers get real articulated arms + gun instead)
  // ---------- head ----------
  hd=1;
  add(KHG,kFace(H),0,1.72,0,{sx:.115,sy:.136,sz:.117});
@@ -813,7 +823,43 @@ function kBuild(H,ng){
  else if(hs=='lob'){cap(1.31,-.3);[-3,-2,-1,0,1,2,3].forEach(i=>sph(.03,i*.028,1.806-Math.abs(i)*.0035,.116-Math.abs(i)*.0095,hmM,{sx:.95,sy:1.65,sz:.55,rz:-i*.05}));[-1,1].forEach(s=>[[1.67,.022],[1.58,0],[1.5,-.01]].forEach((q,i)=>sph(.05,s*(.111+i*.004),q[0],q[1],hmM,{sx:.5,sy:1.75,sz:1.0,rz:s*.06})));sph(.118,0,1.6,-.07,hmM,{sx:1,sy:1.05,sz:.72})}
  else if(hs=='bob'){cap(1.3,-.28);[-3,-2,-1,0,1,2,3].forEach(i=>sph(.03,i*.028+.012,1.808-Math.abs(i)*.003,.115-Math.abs(i)*.0095,hmM,{sx:1,sy:1.55,sz:.55,rz:-.45}));[-1,1].forEach(s=>[[1.68,.02],[1.61,0]].forEach((q,i)=>sph(.05,s*(.112+i*.003),q[0],q[1],hmM,{sx:.5,sy:1.55,sz:1.0})));sph(.118,0,1.65,-.07,hmM,{sx:1,sy:.95,sz:.72})}
  else if(hs=='beanie'){const bn=kMat('knit',H.bn||0x141414);add(new T.SphereGeometry(1,16,10,0,6.2832,0,1.25),bn,0,1.726,-.004,{sx:.132,sy:.15,sz:.134,rx:-.2});tor(.127,.02,0,1.772,-.013,bn,{rx:1.5708-.2,sx:1.03,sg:18})}
- // ---------- merge ----------
+  // ---------- soldier gear ----------
+  if(H.op){
+   const A=H.op==2,white=kMat('rubber',0xe4e2dd),red=kMat('leather',H.ac||0xa81f28),vest=kMat('nylon',A?0x202228:kCl(H.pc,.82)),pouch=kMat('twill',A?0x2a2c33:kCl(H.pc,1.08)),amber=gm(0xd98a1c,.9,.1,1.5),mask=kMat('knit',A?0x17181c:kCl(H.pc,.6));
+   const dome=(r,y,z,sx,sy,sz,th0,th,mt,o)=>add(new T.SphereGeometry(r,18,12,0,6.2832,th0,th),mt,0,y,z,Object.assign({sx,sy,sz},o||{}));
+   slot='g';hd=0;
+   // plate carrier
+   cyl(.226,.214,.17,0,1.17,0,vest,{sx:XS,sz:ZS*1.06,sg:18});
+   box(.31,.3,.075,0,1.315,.142,A?white:vest);box(.29,.32,.07,0,1.32,-.145,A?white:vest);
+   [-1,1].forEach(s=>{box(.07,.035,.34,s*.11,1.515,0,A?red:vest,{rz:-s*.14});box(.06,.1,.09,s*.235,1.17,.03,pouch)});
+   [-.092,0,.092].forEach(x=>{box(.078,.125,.05,x,1.195,.195,pouch);box(.08,.028,.056,x,1.262,.197,vest);box(.05,.02,.03,x,1.28,.192,gb2)});
+   box(.17,.085,.035,0,1.375,.188,A?red:pouch);box(.06,.035,.008,0,1.385,.209,mtl);
+   box(.06,.12,.05,-.14,1.4,-.19,gbk);cyl(.006,.006,.3,-.14,1.6,-.2,gb2,{rz:.12});            // radio + antenna
+   box(.22,.26,.075,0,1.27,-.215,pouch);box(.16,.09,.03,0,1.2,-.26,vest);                       // assault pack
+   [-1,1].forEach(s=>{if(A){dome(1,1.505,0,.115,.085,.12,0,1.75,red,{rz:-s*.45});}
+    else{box(.012,.075,.085,s*(SX+.082),1.4,0,pouch,{rz:s*.12})}});
+   // pauldrons sit on the shoulders
+   if(A)[-1,1].forEach(s=>{sph(.105,s*(SX+.02),1.5,0,red,{sy:.8});box(.1,.02,.13,s*(SX+.035),1.575,0,white,{rz:-s*.35})});
+   // legs: armor plates
+   if(A)[-1,1].forEach(s=>{const X=s*.13;slot=s<0?'hl':'hr';box(.13,.24,.045,X,.7,.095,white);box(.11,.07,.05,X,.82,.096,red);
+    slot=s<0?'kl':'kr';sph(.078,X,.445,.07,red,{sy:1.1,sz:.6});box(.12,.23,.045,X,.29,.085,white);box(.04,.2,.05,X,.29,.088,red)});
+   slot='g';hd=1;
+   // face cover + neck
+   cyl(.066,.08,.13,0,1.6,.004,mask);
+   dome(1,1.72,.002,.121,.142,.125,1.7,1.44,mask);
+   // helmet
+   const shell=A?kMat('leather',0xe4e2dd):kMat('camo',H.jc);
+   dome(1,1.758,-.006,.141,.128,.152,0,1.5,shell);
+   tor(.139,.011,0,1.768,-.006,A?red:vest,{rx:1.5708,sz:1.07,sg:22});
+   [-1,1].forEach(s=>{box(.016,.03,.14,s*.14,1.79,-.005,gb2);sph(.052,s*.126,1.718,-.006,A?red:gbk,{sx:.55,sy:1.15});box(.008,.11,.012,s*.108,1.665,.03,blk,{rz:s*.3})});
+   if(A){box(.045,.04,.25,0,1.872,-.01,red,{rx:-.04});
+    box(.2,.064,.035,0,1.738,.112,amber);[-1,1].forEach(s=>box(.035,.06,.07,s*.105,1.738,.084,amber,{ry:s*.75}));
+    box(.2,.022,.045,0,1.778,.112,red);box(.11,.062,.05,0,1.652,.11,white);box(.05,.026,.056,0,1.644,.114,red);[-1,1].forEach(s=>box(.04,.075,.075,s*.092,1.662,.07,white,{ry:s*.6}))}
+   else{tor(.119,.012,0,1.745,-.004,blk,{rx:1.5708,sz:1.04,sg:22});
+    [-1,1].forEach(s=>{box(.078,.05,.022,s*.042,1.737,.115,gb2,{ry:s*.2});box(.064,.036,.012,s*.042,1.737,.126,amber,{ry:s*.2})});box(.016,.016,.02,0,1.74,.125,gb2);
+    box(.05,.045,.022,0,1.832,.142,gbk);box(.035,.03,.06,0,1.872,.14,gb2,{rx:-.5});[-1,1].forEach(s=>cyl(.018,.022,.075,s*.028,1.9,.135,gbk,{rx:1.15}))}   // night-vision mount
+  }
+  // ---------- merge ----------
  return Object.keys(BK).map(k=>{const b=BK[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);return{geo:g,mt:b.mt,slot:b.slot,hd:b.hd}})}
 function soldier(team,hero,ud,ng){
  const t0=team||0,h0=HERO[t0][hero||0]?(hero||0):0,g=new T.Group(),hit=[],kk=t0+'_'+h0+(ng?'n':''),K=KH[kk]||(KH[kk]=kBuild(HERO[t0][h0],ng)),ka=ng?(KAr[kk]||(KAr[kk]=kLast)):null;
@@ -821,7 +867,7 @@ function soldier(team,hero,ud,ng){
  const L=leg(-1),R=leg(1),par={g,hl:L[0],kl:L[1],hr:R[0],kr:R[1]};
  K.forEach(e=>{const m=new T.Mesh(e.geo,e.mt);m.castShadow=true;m.userData=e.hd?{...ud,h:1}:ud;par[e.slot].add(m);hit.push(m)});
  // floating name + life + armor (real players/bots only, not the hero preview)
- g.userData.hit=hit;g.userData.ka=ka;g.userData.an={x:0,z:0,init:0,ph:0,a:0,s:0,L,R};
+ g.userData.hit=hit;g.userData.ka=ka;g.userData.an={x:0,z:0,init:0,ph:0,a:0,s:0,L,R};applyWalk(g.userData.an);
  if(ud&&(ud.i!=null||ud.pid!=null)){const cv=document.createElement('canvas');cv.width=256;cv.height=80;const tx=new T.CanvasTexture(cv),
   sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));sp.raycast=()=>{};sp.position.y=2.2;sp.scale.set(1.5,.47,1);g.add(sp);g.userData.pl={s:sp,cv,tx,k:''};
   const eg=new T.BoxGeometry(.8,1.95,.5),ef=new T.Mesh(eg,new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.28,depthTest:false,depthWrite:false})),el=new T.LineSegments(new T.EdgesGeometry(eg),new T.LineBasicMaterial({color:0xff4040,depthTest:false}));
@@ -836,7 +882,8 @@ function setPack(g,L){L=BR&&!FFA?(L|0):0;if(!g||g.userData.pkL===L)return;g.user
 function espSet(g,en){const E=g.userData.esp,P=g.userData.pl,on=(cheat||cheat2)&&en;if(E)E.forEach(o=>o.visible=on);if(P){P.s.material.depthTest=!on;P.s.renderOrder=on?1000:0}}
 // walking: speed is estimated from position changes (smoothed) -> stride phase + amplitude
 function applyWalk(P){const sw=Math.sin(P.ph),cw=Math.cos(P.ph),A=P.a;
- P.L[0].rotation.x=-sw*A;P.R[0].rotation.x=sw*A;P.L[1].rotation.x=Math.max(0,cw)*A*1.3;P.R[1].rotation.x=Math.max(0,-cw)*A*1.3}
+ const q=Math.max(0,1-A*3);
+ P.L[0].rotation.x=-sw*A-.17*q;P.R[0].rotation.x=sw*A+.13*q;P.L[1].rotation.x=Math.max(0,cw)*A*1.3+.14*q;P.R[1].rotation.x=Math.max(0,-cw)*A*1.3+.04*q}
 function walkAnim(g,x,z,dt){const P=g.userData.an;if(!P)return;
  if(!P.init){P.init=1;P.x=x;P.z=z;return}
  const d=Math.hypot(x-P.x,z-P.z);P.x=x;P.z=z;const sp=Math.min(12,d/Math.max(dt,.001));
