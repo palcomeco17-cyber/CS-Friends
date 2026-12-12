@@ -190,3 +190,5 @@ button:disabled{opacity:.4}
 #bgp .bn small{color:#aaa;font-size:11px}
 #bgp .bb{padding:7px 9px;border:0;border-radius:8px;background:#c33;color:#fff;font:bold 12px system-ui,sans-serif;pointer-events:auto}
 #bgp .bb.g{background:#2a9d4a}
+
+#mm.cl{width:128px;height:147px;border:0;border-radius:0;background:none}
