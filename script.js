@@ -415,12 +415,34 @@ function vmMove(dt){
  gun.rotation.z=-gv.sx*1.8+off*.45;gun.rotation.y=gv.sx*1.4-off*.35}
 function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();placeAll()}rs();onresize=rs;
 let mg,bg,solids=[],walls=[],floors=[];
+// ---------- realistic textures for classic maps (painted once, then reused) ----------
+const RTX={},GKIND=['sand','concrete','grass','grass','dirt','grass','grass'];
+function rTex(kind,base){const key=kind+(base||'');if(RTX[key])return RTX[key];
+ const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
+ let sd=kind.length*7919+(base||7)%9973;const r=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
+ const sh=(c,f)=>'rgb('+[16,8,0].map(b=>Math.min(255,(c>>b&255)*f)|0).join()+')';
+ const box=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},speck=(c,n,lo,hi,sz)=>{for(let i=0;i<n;i++){const w=1+r()*sz;box(sh(c,lo+r()*(hi-lo)),r()*S,r()*S,w,w)}};
+ if(kind=='brick'){box('#cfccc6',0,0,S,S);for(let row=0;row<12;row++)for(let c=-1;c<6;c++){const a=c*102+(row%2)*51,b=row*S/12;box(sh(0xffffff,.66+r()*.26),a+3,b+3,96,36);box('rgba(0,0,0,.22)',a+3,b+34,96,5)}speck(0x999999,3500,.5,1.6,2)}
+ else if(kind=='wood'){for(let p=0;p<8;p++){box(sh(0xffffff,.7+r()*.25),p*64,0,64,S);box('rgba(0,0,0,.45)',p*64,0,3,S);for(let i=0;i<22;i++)box('rgba(60,35,10,'+(.08+r()*.18)+')',p*64+4+r()*56,r()*S,1+r()*2,30+r()*150);box('#333',p*64+30,12,5,5);box('#333',p*64+30,268,5,5)}}
+ else{const soil=kind=='grass'||kind=='dirt'||kind=='sand';box(sh(base,1),0,0,S,S);
+  for(let i=0;i<60;i++){const a=r()*(S-160)+80,b=r()*(S-160)+80,q=20+r()*60,g=x.createRadialGradient(a,b,0,a,b,q);g.addColorStop(0,r()<.5?'rgba(0,0,0,.2)':kind=='grass'?'rgba(140,110,60,.35)':'rgba(255,240,210,.18)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(a-q,b-q,2*q,2*q)}
+  speck(base,9000,.65,1.35,2.5);
+  if(kind=='grass')for(let i=0;i<2600;i++){const a=r()*S,b=r()*S;x.strokeStyle=sh(base,.6+r()*.9);x.beginPath();x.moveTo(a,b);x.lineTo(a+r()*6-3,b-4-r()*7);x.stroke()}
+  if(soil)for(let i=0;i<170;i++){const a=r()*S,b=r()*S,w=2+r()*4;box('rgba(0,0,0,.35)',a+1,b+2,w,w*.7);box(sh(0xb0a590,.6+r()*.5),a,b,w,w*.7)}
+  else{for(let a=0;a<S;a+=256){box('rgba(0,0,0,.35)',a,0,3,S);box('rgba(0,0,0,.35)',0,a,S,3)}}}
+ const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());return RTX[key]=t}
+// small stones / grass tufts on the ground (decoration only: no collision, bullets pass)
+function groundBits(M,R,kind){const grass=kind=='grass',N=grass?1600:500,geo=grass?new T.ConeGeometry(.09,.32,3):new T.DodecahedronGeometry(.11,0);
+ const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:grass?new T.Color(M.fl).multiplyScalar(1.15):0x8d8373,roughness:1}),N),o=new T.Object3D();
+ let sd=555;const r=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
+ for(let i=0;i<N;i++){o.position.set((r()*2-1)*(R-1.5),grass?.13:.04,(r()*2-1)*(R-1.5));o.rotation.set(0,r()*6.28,0);o.scale.setScalar(.5+r());o.updateMatrix();m.setMatrixAt(i,o.matrix)}
+ m.receiveShadow=true;m.raycast=()=>{};mg.add(m)}
 function loadMap(i){
  [mg,bg].forEach(g=>g&&scene.remove(g));mg=new T.Group();bg=new T.Group();scene.add(mg,bg);solids=[];walls=[];floors=[];
  const M=MAPS[i],R=M.R||30,WMC={},wmat=c=>WMC[c]||(WMC[c]=stdMat(c,TEX_W));scene.background=new T.Color(M.sky);setSky(M.sky);scene.fog=new T.Fog(M.sky,M.R?45:20,M.R?150:75);cam.far=M.R?190:100;cam.updateProjectionMatrix();
- const gt=TEX_G.clone();gt.needsUpdate=true;gt.repeat.set(R/2,R/2);const fl=new T.Mesh(new T.PlaneGeometry(2*R,2*R),stdMat(M.fl,gt));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;mg.add(fl);
+ const real=!M.br,gk=GKIND[i]||'dirt',gt=(real?rTex(gk,M.fl):TEX_G).clone();gt.needsUpdate=true;gt.repeat.set(real?R/3:R/2,real?R/3:R/2);const fl=new T.Mesh(new T.PlaneGeometry(2*R,2*R),stdMat(real?0xffffff:M.fl,gt));if(real)groundBits(M,R,gk);fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;mg.add(fl);
  [[0,-R,2*R+2,2,6],[0,R,2*R+2,2,6],[-R,0,2,2*R+2,6],[R,0,2,2*R+2,6],...M.w].forEach(([x,z,w,d,h,y0,cc],k)=>{
-  y0=y0||0;const m=new T.Mesh(bgeo(w,h,d),wmat(k<4?M.ow:(cc||M.wc)));
+  y0=y0||0;const crate=Math.max(w,d)<Math.min(w,d)*2.6&&h>1.5,m=new T.Mesh(bgeo(w,h,d),real?stdMat(k<4?M.ow:(cc||M.wc),rTex(crate?'wood':'brick')):wmat(k<4?M.ow:(cc||M.wc)));
   m.position.set(x,y0+h/2,z);m.castShadow=m.receiveShadow=true;mg.add(m);walls.push(m);solids.push({x,z,w,d,y0,top:y0+h})});
  (M.f||[]).forEach(f=>{ // second-floor slab / ramp
   const mt=stdMat(M.fc||0x777777,TEX_W);let m;
@@ -882,7 +904,8 @@ function net(){
 }
 
 // ---------- bot navigation (grid A*) ----------
-const NC=2,NN=54,NO=-54; // grid covers the big classic mapslet NAV=null;
+const NC=2,NN=54,NO=-54; // grid covers the big classic maps
+let NAV=null;
 function navBuild(){
  const g=[],free=[];
  for(let i=0;i<NN;i++){g[i]=[];for(let j=0;j<NN;j++){const x=NO+(i+.5)*NC,z=NO+(j+.5)*NC;let bl=false;
@@ -2130,20 +2153,21 @@ function brExtras(dt){
  if(now-mmT>.1){mmT=now;drawMM()}}
 // ---------- classic minimap / compass: red half vs blue half, you + teammates, rotates with your view ----------
 function drawCM(){const c=$('mm'),S=240,H=276;if(c.width!=S||c.height!=H){c.width=S;c.height=H}
- const g=c.getContext('2d'),M=MAPS[map],R=M.R,C=S/2,k=(C-14)/R*.95,cs=Math.cos(yaw),sn=Math.sin(yaw);
+ const g=c.getContext('2d'),M=MAPS[map],R=M.R,C=S/2,k=(C-14)/R*.95,cs=1,sn=0; // map stays still, only your arrow turns
  g.clearRect(0,0,S,H);g.save();g.beginPath();g.arc(C,C,C-3,0,6.283);g.clip();g.fillStyle='#14161a';g.fillRect(0,0,S,S);
- g.translate(C,C);g.rotate(yaw);g.scale(k,k);
- g.fillStyle='rgba(215,50,50,.6)';g.fillRect(-R,-R,2*R,R);g.fillStyle='rgba(45,110,230,.6)';g.fillRect(-R,0,2*R,R);
+ g.translate(C,C);g.scale(k,k);
+ g.drawImage(rTex(GKIND[map]||'dirt',M.fl).image,-R,-R,2*R,2*R);
+ g.fillStyle='rgba(215,50,50,.45)';g.fillRect(-R,-R,2*R,R);g.fillStyle='rgba(45,110,230,.45)';g.fillRect(-R,0,2*R,R);
  // team bases (darker)
  (M.sp||[]).forEach((Z,t)=>{const z=Z[0];g.fillStyle=t?'rgba(150,0,0,.75)':'rgba(0,45,160,.75)';g.fillRect(z[0],z[2],z[1]-z[0],z[3]-z[2])});
  g.strokeStyle='#fff';g.lineWidth=2/k;g.strokeRect(-R,-R,2*R,2*R);g.beginPath();g.moveTo(-R,0);g.lineTo(R,0);g.stroke();
- g.fillStyle='rgba(235,235,225,.9)';for(const s of solids)if(s.y0<1&&s.w<R&&s.d<R)g.fillRect(s.x-s.w/2,s.z-s.d/2,s.w,s.d);
+ for(const[o,c]of[[1.2,'rgba(0,0,0,.55)'],[0,'#'+M.wc.toString(16).padStart(6,'0')]]){g.fillStyle=c;for(const s of solids)if(s.y0<1&&s.w<R&&s.d<R){g.fillRect(s.x-s.w/2+o,s.z-s.d/2+o,s.w,s.d);if(!o){g.strokeStyle='#fff';g.lineWidth=1/k;g.strokeRect(s.x-s.w/2,s.z-s.d/2,s.w,s.d)}}}
  g.restore();
  // world -> screen (rotated), far points stay on the rim
  const P=(x,z,lim)=>{let X=(x*cs-z*sn)*k,Y=(x*sn+z*cs)*k;const d=Math.hypot(X,Y);if(d>lim){X*=lim/d;Y*=lim/d}return[C+X,C+Y]};
  const dot=(x,z)=>{const[X,Y]=P(x,z,C-10);g.beginPath();g.arc(X,Y,6,0,6.283);g.fillStyle='#3f6';g.fill();g.lineWidth=2;g.strokeStyle='#000';g.stroke()};
  bots.forEach(b=>{if(b.team==myTeam&&b.hp>0)dot(b.x,b.z)});for(const id in rp){const p=rp[id];if(p.team==myTeam&&p.hp>0)dot(p.x,p.z)}
- const[mx,my]=P(me.x,me.z,C-12);g.beginPath();g.moveTo(mx,my-11);g.lineTo(mx+8,my+8);g.lineTo(mx,my+4);g.lineTo(mx-8,my+8);g.closePath();g.fillStyle='#fff';g.fill();g.lineWidth=2.5;g.strokeStyle='#000';g.stroke();
+ const[mx,my]=P(me.x,me.z,C-12);g.save();g.translate(mx,my);g.rotate(-yaw);g.beginPath();g.moveTo(0,-11);g.lineTo(8,8);g.lineTo(0,4);g.lineTo(-8,8);g.closePath();g.fillStyle='#fff';g.fill();g.lineWidth=2.5;g.strokeStyle='#000';g.stroke();g.restore();
  g.lineWidth=5;g.strokeStyle=myTeam?'#f44':'#4af';g.beginPath();g.arc(C,C,C-3,0,6.283);g.stroke();
  // compass letters (N = red side, S = blue side)
  g.font='bold 18px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
