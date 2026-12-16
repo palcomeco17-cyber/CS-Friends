@@ -262,12 +262,12 @@ const modeStr=()=>tm[0]+'v'+tm[1];
 const MAXR=10,HK='csf_history';let round=1,score=[0,0],rend=false;
 let scoped=false,lastHit={},dead={},klog=[],kfeed=[],kfS='',ST={},dmgBy={},panel=false,logOpen=false,editing=false,LK='csf_layout',LAY={},layBak='';
 try{LAY=JSON.parse(localStorage.getItem(LK))||{}}catch(e){}
-const CT={fb:90,sw:60,rl:56,sp:60,kn:52,jp:64,pa:84,md:52,gl:52,sm:52,cr:56,sd:52,sh:52,tp:46,jb:120,bgb:52},CC=Object.keys(CT);
+const CT={fb:90,sw:54,rl:56,sp:58,kn:52,jp:64,pa:84,md:52,gl:52,sm:52,cr:54,sd:52,sh:52,tp:46,jb:120,bgb:52},CC=Object.keys(CT);
 {const h=document.getElementById('hud')||document.body;if(!document.getElementById('bgb')){const b=document.createElement('div');b.id='bgb';b.className='cc h';b.innerHTML='🎒<b class="bd" id="bgc">0</b>';h.appendChild(b)}if(!document.getElementById('bgp')){const p=document.createElement('div');p.id='bgp';p.className='h';h.appendChild(p)}} // bag button + bag panel (created here so an old index.html still works)
 const EX=['hp','bl','sc','kf','hb','st','mm','wbag']; // HUD items that can also be moved (anchored by their center)
 const ALLE=CC.concat(EX);
-const defC=id=>{const W=innerWidth,H=innerHeight,s=CT[id],R={fb:[24,40],sw:[34,150],rl:[114,120],sp:[34,225],kn:[114,190],jp:[124,40],gl:[194,120],sm:[194,185],cr:[198,50],sd:[262,56],bgb:[262,184]};
- if(id=='jb')return[100/W,1-100/H];if(id=='tp')return[1-(118+23)/W,(34+23)/H];if(id=='sh')return[.5,70/H];if(id=='pa')return[.5,.34];if(id=='md')return[1-(262+26)/W,1-(120+26)/H];const[r,b]=R[id];return[1-(r+s/2)/W,1-(b+s/2)/H]};
+const defC=id=>{const W=innerWidth,H=innerHeight,s=CT[id],R={fb:[30,35],sp:[36,156],rl:[120,130],jp:[148,46],cr:[231,13],sd:[232,82],sw:[38,229],kn:[108,206],gl:[200,156],sm:[188,219],md:[262,150],bgb:[260,214],tp:[319,17]};
+ if(id=='jb')return[100/W,1-100/H];if(id=='sh')return[.5,70/H];if(id=='pa')return[.5,.34];const[r,b]=R[id];return[1-(r+s/2)/W,1-(b+s/2)/H]};
 const place=id=>{const e=$(id);
  if(EX.includes(id)){const q=LAY[id];if(q){e.style.left=q[0]*innerWidth+'px';e.style.top=q[1]*innerHeight+'px';e.style.right='auto';e.style.bottom='auto';e.style.transform='translate(-50%,-50%)'}else['left','top','right','bottom','transform'].forEach(p=>e.style[p]='');return}
  const s=CT[id],c=LAY[id]||defC(id);e.style.left=(c[0]*innerWidth-s/2)+'px';e.style.top=(c[1]*innerHeight-s/2)+'px';e.style.right='auto';e.style.bottom='auto'};
@@ -384,9 +384,19 @@ cam.rotation.order='YXZ';scene.add(cam);
 ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.2;   // <- raise/lower this number if the picture is too dark/bright
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 {const v=document.createElement('div');v.id='vg';ren.domElement.after(v)}
-scene.add(new T.HemisphereLight(0xdfeaff,0x6a5a48,.7));
-const SUNOFF=new T.Vector3(30,55,20),dl=new T.DirectionalLight(0xfff1d6,1.15);dl.position.copy(SUNOFF);scene.add(dl,dl.target);
+scene.add(new T.HemisphereLight(0xdfeaff,0x6a5a48,.55));
+const SUNOFF=new T.Vector3(30,55,20),dl=new T.DirectionalLight(0xfff1d6,1.5);dl.position.copy(SUNOFF);scene.add(dl,dl.target);
 {const SM=matchMedia('(pointer:coarse)').matches?1024:2048,c=dl.shadow.camera;dl.castShadow=true;dl.shadow.mapSize.set(SM,SM);c.left=-34;c.right=34;c.top=34;c.bottom=-34;c.near=5;c.far=140;dl.shadow.bias=-.0006;dl.shadow.normalBias=.04}
+// graphics settings (saved on the phone)
+let GFX={q:2,b:120};try{Object.assign(GFX,JSON.parse(localStorage.getItem('csf_gfx'))||{})}catch(e){}
+function gfxApply(){const q=GFX.q,big=q==2&&!matchMedia('(pointer:coarse)').matches?2048:1024;ren.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][q]));dl.castShadow=q>0;dl.shadow.radius=q==2?2:1;
+ if(dl.shadow.mapSize.x!=big){dl.shadow.mapSize.set(big,big);if(dl.shadow.map){dl.shadow.map.dispose();dl.shadow.map=null}}
+ ren.toneMappingExposure=GFX.b/100;document.querySelectorAll('#gq button').forEach((e,i)=>e.classList.toggle('on',i==q));const v=document.getElementById('vbri');if(v)v.value=GFX.b}
+const gfxSave=()=>{try{localStorage.setItem('csf_gfx',JSON.stringify(GFX))}catch(e){}gfxApply()};
+function setQ(q){GFX.q=q;gfxSave()}
+function setBri(v){GFX.b=+v;gfxSave()}
+function setTab(t){for(const k of'gsc')document.getElementById('tg_'+k).classList.toggle('h',k!=t);document.querySelectorAll('.stabs button').forEach(e=>e.classList.toggle('on',e.dataset.t==t))}
+gfxApply();
 // procedural concrete / ground textures (no image files needed)
 function mkTex(kind){const S=256,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
  x.fillStyle='#e4e4e4';x.fillRect(0,0,S,S);let sd=kind*7919+13;const r=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
@@ -394,7 +404,7 @@ function mkTex(kind){const S=256,cv=document.createElement('canvas');cv.width=cv
  for(let i=0;i<30;i++){const gx=r()*S,gy=r()*S,rad=14+r()*44,dark=r()<.55;for(const ox of[-S,0,S])for(const oy of[-S,0,S]){const gr=x.createRadialGradient(gx+ox,gy+oy,0,gx+ox,gy+oy,rad);gr.addColorStop(0,dark?'rgba(70,70,70,.2)':'rgba(255,255,255,.16)');gr.addColorStop(1,'rgba(128,128,128,0)');x.fillStyle=gr;x.fillRect(gx+ox-rad,gy+oy-rad,rad*2,rad*2)}}
  if(kind){x.strokeStyle='rgba(30,30,30,.32)';x.lineWidth=2;x.beginPath();x.moveTo(0,1);x.lineTo(S,1);x.moveTo(0,S/2);x.lineTo(S,S/2);x.moveTo(1,0);x.lineTo(1,S);x.moveTo(S/2,0);x.lineTo(S/2,S);x.stroke();
   x.lineWidth=1;for(let i=0;i<9;i++){let px=r()*S,py=r()*S;x.beginPath();x.moveTo(px,py);for(let j=0;j<5;j++){px+=(r()-.5)*18;py+=(r()-.2)*14;x.lineTo(px,py)}x.strokeStyle='rgba(20,20,20,.22)';x.stroke()}}
- const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());return t}
+ const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());return t}
 const TEX_W=mkTex(1),TEX_G=mkTex(0);
 const stdMat=(c,t)=>new T.MeshStandardMaterial({color:c,map:t,bumpMap:t,bumpScale:.8,roughness:.94,metalness:0});
 // box whose texture keeps the same size on every wall (1 tile = 3 m)
@@ -660,7 +670,7 @@ function kTex(kind){
   for(const oy of[-S,0,S])ln(a,b+oy,a+dx,b+oy+l,c,w)}}
  else if(kind=='camo'){for(let i=0;i<70;i++){x.fillStyle=['rgba(0,0,0,.34)','rgba(70,45,20,.28)','rgba(255,255,255,.55)','rgba(20,40,10,.3)'][i%4];const a=r()*S,b=r()*S,w=6+r()*15,h=4+r()*9,an=r()*3.14;wr((ox,oy)=>{x.beginPath();x.ellipse(a+ox,b+oy,w,h,an,0,6.2832);x.fill()})}noise(900,.09);folds(9,3,.08)}
  else noise(900,.05);
- const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());return KT[kind]=t}
+ const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());return KT[kind]=t}
 function kMat(kind,c){const k=kind+'|'+c;if(KM[k])return KM[k];const t=kTex(kind),p=KP[kind],m=new T.MeshStandardMaterial({color:c,map:t,bumpMap:t,bumpScale:p[1],roughness:p[0],metalness:0});m.userData.proj=1;return KM[k]=m}
 // painted face (skin shading, eyes, brows, nose, lips) wrapped on the head
 function kFace(H){
@@ -702,7 +712,7 @@ function kFace(H){
  x.strokeStyle='rgba(50,20,20,.8)';x.lineWidth=1.8;x.beginPath();x.moveTo(100,MY);x.quadraticCurveTo(128,MY+3,156,MY);x.stroke();
  rad(128,MY+28,26,12,kCl(sk,.5),.12);
  if(H.sb!=null){for(let i=0;i<520;i++){const a=r()*6.2832,rr=Math.sqrt(r()),px=128+Math.cos(a)*rr*44,py=MY+12+Math.sin(a)*rr*34;if(Math.abs(py-MY)<7&&Math.abs(px-128)<30)continue;x.fillStyle=rg(H.sb,.28);x.fillRect(px,py,1.4,1.4)}}
- const t=new T.CanvasTexture(cv);t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());
+ const t=new T.CanvasTexture(cv);t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());
  return new T.MeshStandardMaterial({map:t,roughness:.58,metalness:0,emissive:sk,emissiveIntensity:.05})}
 // head: egg shape with a tapered jaw; the face texture is projected from the front, everything behind is plain skin
 const KHG=(()=>{const g=new T.SphereGeometry(1,22,16),p=g.attributes.position,u=g.attributes.uv;
@@ -1695,7 +1705,7 @@ function shootPrj(type){
  if(gl)fxSend({t:'gr',x:m.position.x,y:m.position.y,z:m.position.z,vx:v.x,vy:v.y,vz:v.z,g})}
 // ---- aim sight for grenade / smoke: HOLD the button (or G / V) to see the arc + landing circle, RELEASE to throw ----
 let aimP=null,aimLine=null,aimRing=null,pFire=false;
-function aimUi(){const t=aimP&&aimP.type;$('gl').classList.toggle('on',t=='gl');$('sm').classList.toggle('on',t=='sm');const b=$('fb'),ic=t=='gl'?'💣':t=='sm'?'💨':'🔫';if(b.textContent!=ic)b.textContent=ic}
+function aimUi(){const t=aimP&&aimP.type;$('gl').classList.toggle('on',t=='gl');$('sm').classList.toggle('on',t=='sm');const b=$('fb'),ic=t=='gl'?'💣':t=='sm'?'💨':'🔫';if(b.textContent!=ic)b.textContent=ic;b.dataset.a=t||''}
 function startAim(type){if(aimP&&aimP.type==type)return cancelAim();if(me.vh||!running||buy||panel||editing||me.hp<=0||(type=='gl'?inv.gl:inv.sm)<=0)return;fire=false;aimP={type,id:null,x:0};$('gx').classList.remove('h','on');aimUi();toast('🎯 Aim, then press 🔥 to throw',1.6)}
 function overCancel(x,y){const r=$('gx').getBoundingClientRect();return Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2))<r.width*.75}
 function cancelAim(){if(!aimP)return;aimP=null;aimHide();toast('✖ Cancelled',.8)}
@@ -1815,7 +1825,7 @@ function bloodPuff(p){if(!bg)return;for(let i=0;i<5;i++){const d=new T.Mesh(new 
 function shoot(){
  const W=wp(),a=WA();if(me.vh||me.hp<=0||me.dn||fcd>0||rl>0||(BR&&!FFA&&(me.pl||me.chute||inAir())))return;
  if(!W.knife){if(UNL()&&a.m<W.mag)a.m=W.mag;if(a.m<=0){if(a.r<=0){fcd=.25;sfx('dry')}reload();return}if(!UNL())a.m--}
- fcd=W.r;sfx(W.id);if(BR&&!W.knife)noise(me.x,me.z,'H');fxSend({t:'shot',id:isHost?'h':(peer&&peer.id),w:W.id});if(W.knife){gun.position.z=-.8;gun.rotation.x=-.7}else{if(!cheat3){gun.position.z=-.4;gun.rotation.x=.08}flt=.05}if(!cheat3)pitch=Math.min(1.4,pitch+W.kk);
+ fcd=W.r;sfx(W.id);if(BR&&!W.knife)noise(me.x,me.z,'H');fxSend({t:'shot',id:isHost?'h':(peer&&peer.id),w:W.id});if(W.knife){gun.position.z=-.8;gun.rotation.x=-.7}else{if(!cheat3){gun.position.z=-.4}flt=.05}/* no recoil in all modes */
  const ts=bots.filter(b=>b.hp>0&&b.team!=myTeam&&(!BR||(b.x-me.x)*(b.x-me.x)+(b.z-me.z)*(b.z-me.z)<14400)).flatMap(b=>hm(b.m));
  for(const id in rm)if(rp[id]&&rp[id].hp>0&&!rp[id].gh&&(FFA||rp[id].team!=myTeam))ts.push(...hm(rm[id]));
  for(const v of V)if(!v.dead&&v!==me.vh&&!(me.ps&&me.ps.v===v)&&Math.abs(v.x-me.x)<85&&Math.abs(v.z-me.z)<85)ts.push(...v.body); // cars can be shot
@@ -3014,7 +3024,7 @@ const MX=-3000,MZ=-3000;
 let mnOn=false,mnG=null,mnC=null,mnView='home',mnSig='',prefHero=0;
 try{const v=+localStorage.getItem('csf_hero');if(v>=0&&v<20)prefHero=v|0}catch(e){}
 function setPrefHero(i){prefHero=i;try{localStorage.setItem('csf_hero',i)}catch(e){}}
-function cvTex(w,h,fn,rep){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
+function cvTex(w,h,fn,rep){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
 function mnBuild(){
  if(mnG)return;mnG=new T.Group();scene.add(mnG);const U=mnG.userData,rnd=Math.random;
  const S=(c,r,m,map)=>{const o={color:c,roughness:r==null?.7:r,metalness:m||0,envMap:GENV,envMapIntensity:.5};if(map)o.map=map;return new T.MeshStandardMaterial(o)};

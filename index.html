@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=52"></head><body>
+<link rel="stylesheet" href="style.css?v=55"></head><body>
 <div id="ld"><div id="ldbg"></div><div id="ldsh"></div><canvas id="ldfx"></canvas><div id="ldl">COUNTER STRIKE<small>WITH <b>FRIENDS</b></small></div><div id="ldh" class="h">👆 TAP TO START</div>
  <div id="ldbt"><div id="ldx"></div><div id="ldr"><span id="ldt">Loading resources...</span><span id="ldp">0%</span></div><div id="ldbar"><div id="ldb"></div></div></div></div>
 <div id="hud" class="h">
@@ -184,19 +184,22 @@
  <div id="sc9" style="font-weight:bold"></div>
  <div id="sb9"></div></div>
 
-<div id="s10" class="m h" style="background:#000c"><h1>⚙ SETTINGS</h1>
- <div style="font-size:13px">Controls &amp; HUD: place the joystick, buttons, shop button, health, score and kill feed wherever you like.</div>
- <div class="r"><button id="bsfx" onclick="togSnd('sfx')">🔊 Sound: ON</button><button id="bmus" onclick="togSnd('mus')">🎵 Music: ON</button></div>
+<div id="s10" class="m h"><div class="sbox">
+ <div class="shd"><h1>Settings</h1><button onclick="closeP()" aria-label="Close">✕</button></div>
+ <div class="stabs"><button data-t="g" class="on" onclick="setTab('g')">Graphics</button><button data-t="s" onclick="setTab('s')">Tunog</button><button data-t="c" onclick="setTab('c')">Controls</button></div>
+ <div class="spg" id="tg_g"><div class="slb">Kalidad</div><div class="r" id="gq"><button onclick="setQ(0)">Low</button><button onclick="setQ(1)">Medium</button><button onclick="setQ(2)">High</button></div>
+  <label>Kahayag <input id="vbri" type="range" min="80" max="170" oninput="setBri(this.value)"></label>
+  <small>Kung mo-lag, pilia ang Low.</small></div>
+ <div class="spg h" id="tg_s"><div class="r"><button id="bsfx" onclick="togSnd('sfx')">🔊 Sound: ON</button><button id="bmus" onclick="togSnd('mus')">🎵 Music: ON</button></div>
  <div class="r" style="font-size:13px"><label>🔊 <input id="vsfx" type="range" min="0" max="100" oninput="setVol('vs',this.value)" onchange="sfx('ak')"></label><label>🎵 <input id="vmus" type="range" min="0" max="100" oninput="setVol('vm',this.value)"></label></div>
- <div class="r" style="font-size:13px"><label>🎯 Sensitivity <input id="vsens" type="range" min="20" max="250" value="100" oninput="setSens(this.value)"> <b id="vsl">1.00x</b></label></div>
+ </div>
+ <div class="spg h" id="tg_c"><div class="r" style="font-size:13px"><label>🎯 Sensitivity <input id="vsens" type="range" min="20" max="250" value="100" oninput="setSens(this.value)"> <b id="vsl">1.00x</b></label></div>
  <button id="basc" onclick="togAutoSc()">🔭 Auto-scope when firing: ON</button>
  <button class="go" onclick="startEdit()">✏ Edit Controls</button>
- <button onclick="goLandscape()">🔄 Landscape</button>
- <button onclick="resetLay();closeP()">↺ Reset to default</button>
- <button id="bsur" class="h dg" onclick="surrender()">🏳 Surrender (team vote)</button>
- <button id="bext" class="h dg" onclick="exitGame()">🚪 Exit Game</button>
- <button onclick="closeP()">✖ Close</button>
- <div style="font-size:11px;opacity:.7">If you edit during a game, the game keeps running, so be careful.</div></div>
+  <div class="r"><button onclick="goLandscape()">🔄 Landscape</button><button onclick="resetLay();closeP()">↺ Reset buttons</button></div>
+  <small>Ayaw pag-edit samtang naay away, padayon ang dula.</small></div>
+ <div class="r"><button id="bsur" class="h dg" onclick="surrender()">🏳 Surrender (team vote)</button><button id="bext" class="h dg" onclick="exitGame()">🚪 Exit Game</button></div>
+</div></div>
 
 <div id="s13" class="m h" style="background:#000c"><h1>⭐ SECRET</h1>
  <div class="r"><button id="chon" onclick="setCheat(1)">✅ ON</button><button id="choff" onclick="setCheat(0)">⛔ OFF</button></div>
@@ -216,6 +219,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=52"></script>
+<script src="script.js?v=55"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
