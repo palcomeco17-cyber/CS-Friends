@@ -325,7 +325,7 @@ async function goLandscape(){ // fullscreen + lock orientation (Android Chrome).
  eb.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;const r=eb.getBoundingClientRect();dg=[ev.clientX-r.left,ev.clientY-r.top];eb.style.transform='none';eb.style.left=r.left+'px';eb.style.top=r.top+'px';eb.setPointerCapture&&eb.setPointerCapture(ev.pointerId);ev.preventDefault()});
  eb.addEventListener('pointermove',ev=>{if(!dg)return;eb.style.left=Math.max(0,Math.min(innerWidth-eb.offsetWidth,ev.clientX-dg[0]))+'px';eb.style.top=Math.max(0,Math.min(innerHeight-eb.offsetHeight,ev.clientY-dg[1]))+'px'});
  const up=()=>{dg=null};eb.addEventListener('pointerup',up);eb.addEventListener('pointercancel',up)}
-function jump(){if(me.dn||me.vh||me.ps)return;if(me.pl||me.zp||me.cl||inAir()){chute();return}if(running&&!buy&&!panel&&!editing&&me.hp>0){if(me.sl){me.am={dx:me.sl.dx,dz:me.sl.dz,v:slideV(me.sl.t)};me.sl=null;me.slc=.5}if(me.pr){me.pr=0;return}if((me.y||0)<=gh(me.x,me.z,me.y||0)+.05)me.vy=5.2}}
+function jump(){if(cheat3&&ug>0){if(ugRel)ugOut();return}if(me.dn||me.vh||me.ps)return;if(me.pl||me.zp||me.cl||inAir()){chute();return}if(running&&!buy&&!panel&&!editing&&me.hp>0){if(me.sl){me.am={dx:me.sl.dx,dz:me.sl.dz,v:slideV(me.sl.t)};me.sl=null;me.slc=.5}if(me.pr){me.pr=0;return}if((me.y||0)<=gh(me.x,me.z,me.y||0)+.05)me.vy=5.2}}
 const zs=()=>scoped?(wp().ads?.55:.3):1;
 const toggleScope=()=>{if((wp().sn||wp().ads)&&me.hp>0&&rl<=0&&!buy)scoped=!scoped};
 function nm(k){const c=k[0],i=k.slice(1),self=isHost?'H':'P'+(peer&&peer.id);let t,n;
@@ -879,7 +879,7 @@ function setPack(g,L){L=BR&&!FFA?(L|0):0;if(!g||g.userData.pkL===L)return;g.user
  const m=(ITC['M'+'bag'+L]||(ITC['M'+'bag'+L]=buildItem('bag'+L))).clone(),w=new T.Group();w.name='pk';m.rotation.y=Math.PI;m.scale.setScalar(.8);m.position.set(0,0,0);w.add(m);w.position.set(0,1.22+L*.015,-.2-L*.03);
  g.add(w)}
 // cheat ESP: enemies glow red through walls (names/health bars too)
-function espSet(g,en){const E=g.userData.esp,P=g.userData.pl,on=(cheat||cheat2)&&en;if(E)E.forEach(o=>o.visible=on);if(P){P.s.material.depthTest=!on;P.s.renderOrder=on?1000:0}}
+function espSet(g,en){const E=g.userData.esp,P=g.userData.pl,on=(cheat||cheat2||cheat3)&&en;if(E)E.forEach(o=>o.visible=on);if(P){P.s.material.depthTest=!on;P.s.renderOrder=on?1000:0}}
 // walking: speed is estimated from position changes (smoothed) -> stride phase + amplitude
 function applyWalk(P){const sw=Math.sin(P.ph),cw=Math.cos(P.ph),A=P.a;
  const q=Math.max(0,1-A*3);
@@ -956,7 +956,7 @@ function toShop(team){
  if(isHost){hostRdy=false;for(const id in rp)rp[id].rdy=false}
  // Round 2+: if the weapon is already picked, no need for the shop - just wait for the others and play
  if(round>1&&gearKept&&(wm=='kn'||inv.prim))skipShop();else openShop();
- if(cheat)cheatApply();
+ if(cheat)cheatApply();ug=0;ugT=0;
 }
 function skipShop(){
  if(liveShop){liveShop=false;panel=false}
@@ -1080,9 +1080,9 @@ function joinRoom(){
  });
 }
 function net(){
- if(isHost){if(!conns.length||ph==1)return;const p={h:[me.x,me.z,yaw,me.hp,myTeam,myHero,lowP(),+(me.y||0).toFixed(2),myAr(),cheat2?1:0,me.bag||0,wp().id,+pitch.toFixed(2)]};for(const id in rp)p[id]=[rp[id].x,rp[id].z,rp[id].ry,rp[id].hp,rp[id].team,rp[id].hero,rp[id].cr?1:0,+(rp[id].y||0).toFixed(2),rp[id].ar||0,rp[id].gh?1:0,rp[id].bg||0,rp[id].w||'',rp[id].pt||0];
+ if(isHost){if(!conns.length||ph==1)return;const p={h:[me.x,me.z,yaw,me.hp,myTeam,myHero,lowP(),+(me.y||0).toFixed(2),myAr(),GHOST()?1:0,me.bag||0,wp().id,+pitch.toFixed(2)]};for(const id in rp)p[id]=[rp[id].x,rp[id].z,rp[id].ry,rp[id].hp,rp[id].team,rp[id].hero,rp[id].cr?1:0,+(rp[id].y||0).toFixed(2),rp[id].ar||0,rp[id].gh?1:0,rp[id].bg||0,rp[id].w||'',rp[id].pt||0];
   const s={t:'s',b:bots.map(b=>[b.x,b.z,b.ry,b.hp,b.team,b.hero,+(b.y||0).toFixed(2),b.sl?1:0,b.mt==null?b.team:b.mt,b.vh?1:b.vp?2:0,b.bag||0]),p,z:BR&&brZ?[+brZ.cx.toFixed(1),+brZ.cz.toFixed(1),+brZ.r.toFixed(1),+brZ.nx.toFixed(1),+brZ.nz.toFixed(1),brZ.nr,brZ.st,+brZ.t.toFixed(1),brZ.i]:0};conns.forEach(c=>c.open&&c.send(s))}
- else if(hostConn&&hostConn.open)hostConn.send({t:'p',x:me.x,z:me.z,ry:yaw,hp:me.hp,cr:lowP(),y:+(me.y||0).toFixed(2),ar:myAr(),gh:cheat2?1:0,bg:me.bag||0,w:wp().id,pt:+pitch.toFixed(2)});
+ else if(hostConn&&hostConn.open)hostConn.send({t:'p',x:me.x,z:me.z,ry:yaw,hp:me.hp,cr:lowP(),y:+(me.y||0).toFixed(2),ar:myAr(),gh:GHOST()?1:0,bg:me.bag||0,w:wp().id,pt:+pitch.toFixed(2)});
 }
 
 // ---------- bot navigation (grid A*) ----------
@@ -1131,7 +1131,7 @@ const INT=[null,null],PV={},WAL={};
 function ubots(dt){
  const D=DF[diff],SK=D.sk,VR=wm=='sn'?Math.max(D.vis,70):D.vis,SNP={normal:{cd:3,d:70},hard:{cd:2.2,d:85},super:{cd:1.5,d:100},pro:{cd:1.2,d:95},extreme:{cd:.9,d:100}};
  if(!NAV||NAV.s!==solids)navBuild();
- const E=[{id:'h',k:'h',x:me.x,z:me.z,y:me.y||0,hp:me.hp,team:myTeam,cr:lowP(),gh:cheat2}];
+ const E=[{id:'h',k:'h',x:me.x,z:me.z,y:me.y||0,hp:me.hp,team:myTeam,cr:lowP(),gh:GHOST()}];
  for(const id in rp)E.push({id,k:id,...rp[id]});
  bots.forEach((b,i)=>E.push({id:'b',k:'b'+i,bi:i,x:b.x,z:b.z,y:b.y||0,hp:b.hp,team:b.team}));
  const al=E.filter(e=>e.hp>0);
@@ -1321,7 +1321,7 @@ function brFinalize(){esJt={};
 }
 // Battle Royale: no shop, no gun. You jump with empty hands (knife only) and find every weapon on the ground.
 function brNoShop(){
- myTeam=0;me.vy=0;me.pr=0;me.sl=null;me.am=null;me.slc=0;yaw=Math.random()*6.28;
+ myTeam=0;ug=0;ugT=0;me.vy=0;me.pr=0;me.sl=null;me.am=null;me.slc=0;yaw=Math.random()*6.28;
  $('s7').classList.add('h');pv&&bg.remove(pv);pv=null;$('s6').classList.add('h');
  inv={prim:null,armor:false,money:0,gl:0,sm:0};am={};cur=FFA?0:2;rl=0;buy=true;ph=2;buyT=0;wDis=-1;wCand=-1;wHint=0;setGun();
  if(isHost){hostRdy=true;endBuy()}}
@@ -1383,7 +1383,7 @@ function ffaSpawn(skip){ // safest random spot: far from every living enemy and 
  return best||[0,0]}
 function ffaRespawn(){const p=ffaSpawn(me);me.x=p[0];me.z=p[1];me.y=0;me.vy=0;me.chute=false;me.fell=null;me.zp=null;me.cl=null;me.sl=null;me.pr=false;me.hp=100;rl=0;fcd=0;scoped=false;
  for(const k in am)if(WD[k]&&!WD[k].knife)am[k]={m:WD[k].mag,r:WD[k].res};
- if(cheat)cheatApply();yaw=Math.atan2(p[0],p[1]);pitch=0;spawnProt=now+3;ffaShop=now+7;endDeath();toast('🔫 Respawned · safe for 3s')}
+ if(cheat)cheatApply();ug=0;ugT=0;yaw=Math.atan2(p[0],p[1]);pitch=0;spawnProt=now+3;ffaShop=now+7;endDeath();toast('🔫 Respawned · safe for 3s')}
 function ffaTick(dt){ // host only
  for(const b of bots)if(b.hp<=0){b.rs=(b.rs||0)+dt;if(b.rs>3){b.rs=0;const p=ffaSpawn(b);b.x=p[0];b.z=p[1];b.y=0;b.hp=100;b.tg=null;b.cd=1;b.stk=0;b.px=b.x;b.pz=b.z;b.sl=null}}
  for(const k in ST)if(ST[k].k>=FFK){conns.forEach(c=>c.open&&c.send({t:'ffaend'}));ffaEnd();return}}
@@ -1428,7 +1428,7 @@ function brBots(dt){
  for(const b of bots){const q=b.vp;if(!q)continue;const v=q.v;if(b.hp<=0||b.dn||v.dead||b.pl||b.air){botUnride(b,b.hp<=0||v.dead);continue}
   q.t+=dt;q.nd=v.d?0:q.nd+dt;q.id=Math.abs(v.v)<1.5?q.id+dt:0;const withMe=me.vh===v||(me.ps&&me.ps.v===v);
   if(q.nd>1.5||q.t>150||(q.id>6&&!withMe)||(q.id>12))botUnride(b)}
- const hum=[];if(me.hp>0&&!me.pl&&!cheat2&&(me.y||0)<60)hum.push({m:-1,e:me});for(const id in rp)if(rp[id].hp>0&&!rp[id].gh&&(rp[id].y||0)<60)hum.push({m:'p'+id,e:rp[id]});const pt=now-brT0;
+ const hum=[];if(me.hp>0&&!me.pl&&!GHOST()&&(me.y||0)<60)hum.push({m:-1,e:me});for(const id in rp)if(rp[id].hp>0&&!rp[id].gh&&(rp[id].y||0)<60)hum.push({m:'p'+id,e:rp[id]});const pt=now-brT0;
  for(const b of act){
   if(b.pl){if(b.team==0){if(me.pl||pt<2)continue}else if(pt<b.jt)continue;b.pl=0;b.air=1;const q=planeAt(pt);b.x=q[0];b.z=q[1];b.y=PLH;b.vy=0;b.ld=b.team==0?[me.x+b.ox,me.z+b.oz]:sqLand(b);b.tg=null}
   if(b.air){if(b.team==0)b.ld=[me.x+b.ox,me.z+b.oz];botAir(b,dt);continue}
@@ -1446,7 +1446,7 @@ function brBots(dt){
     let hn=null,hd=1e9;for(const n of NZ){if(now-n.t>7||n.s==='B'+b.i)continue;const sb=n.s[0]=='B'?bots[+n.s.slice(1)]:null;if(b.team==0&&sb&&sb.team==0)continue;const d=Math.hypot(n.x-b.x,n.z-b.z);if(d<95&&d>6&&d<hd){hd=d;hn=n}}
     if(hn)b.hr={x:hn.x,z:hn.z,t:hn.t}}}  // lost sight: sometimes hold still and wait in ambush
   let t=null,bd=1e9;
-  if(b.tg){const e=bEnt(b.tg.m);if(e&&e.hp>0&&!(e===me?cheat2:e.gh)){t=e;bd=Math.hypot(e.x-b.x,e.z-b.z)}else b.tg=null}
+  if(b.tg){const e=bEnt(b.tg.m);if(e&&e.hp>0&&!(e===me?GHOST():e.gh)){t=e;bd=Math.hypot(e.x-b.x,e.z-b.z)}else b.tg=null}
   if(b.vh){botDrive(b,dt,t,bd,hum);continue}
   if(b.vp){botPass(b,dt,t,bd);continue}
   // --- where to go ---
@@ -1768,7 +1768,7 @@ addEventListener('touchstart',e=>{if(!running||buy||editing||panel)return;for(co
  else if(id=='wd2')dropW(2);
  else if(id=='fb'){if(aimP){if(aimP.id==null){aimP.id=t.identifier;aimP.lp=[t.clientX,t.clientY]}}else{fire=true;fid=t.identifier}}
  else if(id=='gx')cancelAim();
- else if(id=='jp')jump();
+ else if(id=='jp'){jpT=t.identifier;jump()}
  else if(id=='pa')chute();
  else if(id=='md')useMed();
  else if(id=='gl')startAim('gl');
@@ -1785,7 +1785,7 @@ addEventListener('touchmove',e=>{for(const t of e.changedTouches){
  if(t.identifier==jid){joy.x=cl((t.clientX-jo[0])/50);joy.y=cl((t.clientY-jo[1])/50);setKnob()}
  else if(t.identifier==lid){yaw-=(t.clientX-lp[0])*.006*SENS*zs();pitch=Math.max(-1.4,Math.min(1.4,pitch-(t.clientY-lp[1])*.006*SENS*zs()));lp=[t.clientX,t.clientY]}}});
 addEventListener('touchend',e=>{for(const t of e.changedTouches){
- if(t.identifier==jid){jid=null;joy={x:0,y:0};setKnob()}else if(t.identifier==lid)lid=null;else if(t.identifier==fid){fid=null;fire=false}
+ if(t.identifier==jpT)jpT=null;if(t.identifier==jid){jid=null;joy={x:0,y:0};setKnob()}else if(t.identifier==lid)lid=null;else if(t.identifier==fid){fid=null;fire=false}
  if(aimP&&aimP.id===t.identifier)releaseAim()}});
 addEventListener('touchcancel',e=>{for(const t of e.changedTouches)if(aimP&&aimP.id===t.identifier){aimP=null;aimHide()}});
 // PC: Esc or right-click while holding G/V = cancel
@@ -1815,14 +1815,19 @@ function bloodPuff(p){if(!bg)return;for(let i=0;i<5;i++){const d=new T.Mesh(new 
 function shoot(){
  const W=wp(),a=WA();if(me.vh||me.hp<=0||me.dn||fcd>0||rl>0||(BR&&!FFA&&(me.pl||me.chute||inAir())))return;
  if(!W.knife){if(UNL()&&a.m<W.mag)a.m=W.mag;if(a.m<=0){if(a.r<=0){fcd=.25;sfx('dry')}reload();return}if(!UNL())a.m--}
- fcd=W.r;sfx(W.id);if(BR&&!W.knife)noise(me.x,me.z,'H');fxSend({t:'shot',id:isHost?'h':(peer&&peer.id),w:W.id});if(W.knife){gun.position.z=-.8;gun.rotation.x=-.7}else{gun.position.z=-.4;gun.rotation.x=.08;flt=.05}pitch=Math.min(1.4,pitch+W.kk);
+ fcd=W.r;sfx(W.id);if(BR&&!W.knife)noise(me.x,me.z,'H');fxSend({t:'shot',id:isHost?'h':(peer&&peer.id),w:W.id});if(W.knife){gun.position.z=-.8;gun.rotation.x=-.7}else{if(!cheat3){gun.position.z=-.4;gun.rotation.x=.08}flt=.05}if(!cheat3)pitch=Math.min(1.4,pitch+W.kk);
  const ts=bots.filter(b=>b.hp>0&&b.team!=myTeam&&(!BR||(b.x-me.x)*(b.x-me.x)+(b.z-me.z)*(b.z-me.z)<14400)).flatMap(b=>hm(b.m));
  for(const id in rm)if(rp[id]&&rp[id].hp>0&&!rp[id].gh&&(FFA||rp[id].team!=myTeam))ts.push(...hm(rm[id]));
  for(const v of V)if(!v.dead&&v!==me.vh&&!(me.ps&&me.ps.v===v)&&Math.abs(v.x-me.x)<85&&Math.abs(v.z-me.z)<85)ts.push(...v.body); // cars can be shot
- const all=(W.id=='kriss'||cheat2)?ts:ts.concat(WN(me.x-82,me.z-82,me.x+82,me.z+82)),dealt={},vdt={}; // cheat KRISS / cheat 2: shoot through walls
- const sp=W.sn&&!scoped?.08:(W.ads&&scoped?W.s*.35:W.s),holes=[];
+ const all=(W.id=='kriss'||cheat2||cheat3)?ts:ts.concat(WN(me.x-82,me.z-82,me.x+82,me.z+82)),dealt={},vdt={}; // cheat KRISS / cheat 2: shoot through walls
+ const sp=cheat3?0:W.sn&&!scoped?.08:(W.ads&&scoped?W.s*.35:W.s),holes=[];
+ let rd=null; // cheat 3: aim at the ground (look down) and the bullets curve to the nearest enemy
+ if(cheat3&&!W.knife&&pitch<-.25&&ts.length){const o=cam.position;let bk=null,bd=1e9;
+  for(const m of ts){const u=m.userData,k=u.i!=null?'b'+u.i:u.pid!=null?'p'+u.pid:null;if(!k)continue;const q=m.getWorldPosition(new T.Vector3()),d=q.distanceToSquared(o);if(d<bd){bd=d;bk=k}}
+  if(bk){let pick=null;for(const m of ts){const u=m.userData,k=u.i!=null?'b'+u.i:u.pid!=null?'p'+u.pid:null;if(k!==bk)continue;if(!pick||u.h)pick=m}
+   if(pick)rd=pick.getWorldPosition(new T.Vector3()).sub(o).normalize()}}
  for(let n=0;n<W.k;n++){
-  rc.setFromCamera({x:(Math.random()-.5)*sp,y:(Math.random()-.5)*sp},cam);if(TP())tpAim();rc.far=W.knife?2.8:80;
+  if(rd)rc.set(cam.position,rd);else{rc.setFromCamera({x:(Math.random()-.5)*sp,y:(Math.random()-.5)*sp},cam);if(TP())tpAim()}rc.far=W.knife?2.8:(rd?200:80);
   const h=rc.intersectObjects(all)[0];if(!h)continue;
   const u=h.object.userData,key=u.i!=null?'b'+u.i:u.pid!=null?'p'+u.pid:null;
   if(u.vh!=null){vdt[u.vh]=(vdt[u.vh]||0)+W.d;vSpark(h.point);continue}
@@ -1851,12 +1856,13 @@ function move(dt){
  if(me.sl){
   const S=me.sl;S.t+=dt;const v=slideV(S.t);
   if(mag>.2){const il=Math.hypot(ix,iz)||1,b=Math.min(1,dt*2.5);S.dx=S.dx*(1-b)+ix/il*b;S.dz=S.dz*(1-b)+iz/il*b;const n=Math.hypot(S.dx,S.dz)||1;S.dx/=n;S.dz/=n}
-  const ox=me.x,oz=me.z;me.x+=S.dx*v*dt;me.z+=S.dz*v*dt;col(me,.4);
+  const ox=me.x,oz=me.z;me.x+=S.dx*v*dt;me.z+=S.dz*v*dt;if(!cheat3)col(me,.4);
   if(S.t>=SLD||!gnd||(S.t>.15&&Math.hypot(me.x-ox,me.z-oz)<v*dt*.3)){me.sl=null;me.slc=.8}
  }else{
   const v=(me.pr?2.64:7.2)*((me.y||0)>gh(me.x,me.z,me.y||0)+3?1.8:1)*dt/L;me.x+=ix*v;me.z+=iz*v;   // +20% speed (was 6 / 2.2)
   if(me.am){if(gnd&&(me.vy||0)<=0)me.am=null;else{me.x+=me.am.dx*me.am.v*dt;me.z+=me.am.dz*me.am.v*dt;me.am.v*=Math.max(0,1-.5*dt)}}
-  col(me,.4)}
+  if(!cheat3)col(me,.4)}
+ if(cheat3&&ug>0){me.y=gh(me.x,me.z,0)-1.9;me.vy=0;me.top=me.y;me.chute=false;return}
  me.vy=(me.vy||0)-14*dt;if(me.vy<-45)me.vy=-45;if(me.chute&&me.vy<-2.4)me.vy=-2.4; // parachute open = slow, safe fall
  const dy=me.vy*dt,ns=Math.max(1,Math.ceil(Math.abs(dy)/.3));let gg=0,hit=false;me.top=Math.max(me.top||0,me.y||0);
  for(let i=0;i<ns;i++){me.y=(me.y||0)+dy/ns;gg=gh(me.x,me.z,me.y);if(me.y<=gg){hit=true;break}}
@@ -2584,7 +2590,7 @@ let last=performance.now(),acc=0;
 function loop(t){
  requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;now=t/1000;
  if(running){
-  if(!buy)move(dt);brExtras(dt);fcd-=dt;gcd-=dt;updFx(dt);camH+=((me.pr?.55:me.sl?.95:1.6)-camH)*Math.min(1,10*dt);
+  if(!buy)move(dt);cheat3Tick(dt);brExtras(dt);fcd-=dt;gcd-=dt;updFx(dt);camH+=((me.pr?.55:me.sl?.95:1.6)-camH)*Math.min(1,10*dt);
   $('glc').textContent=inv.gl;$('smc').textContent=inv.sm;$('gl').classList.toggle('z',!inv.gl);$('sm').classList.toggle('z',!inv.sm);$('cr').classList.toggle('on',!!me.pr);$('sd').classList.toggle('on',!!me.sl);$('sd').classList.toggle('z',!me.sl&&(me.slc||0)>0);{const ok=me.hp>0&&inBase();$('sh').classList.toggle('z',!ok);if(liveShop&&!ok)closeShop()}{const W0=wp();if((W0.ads||W0.sn)&&AUTOSC&&fire&&!pFire&&me.hp>0&&!buy&&ph!=1&&rl<=0&&WA().m>0&&!scoped){scoped=true;autoSc=true}}if(fire&&!buy)shoot();gun.position.z+=(-.5-gun.position.z)*10*dt;gun.rotation.x*=Math.max(0,1-12*dt);vmMove(dt);
   if(rl>0){rl-=dt;if(rl<=0){const W=wp(),a=WA(),t=Math.min(W.mag-a.m,a.r);a.m+=t;a.r-=t}}
   {const F=gun.userData.fl;if(F){F.visible=flt>0;if(F.visible){F.rotation.z=Math.random()*6.28;const k=.75+Math.random()*.6;F.scale.set(k,k,k)}}mzL.intensity=flt>0?2.2:0}if(gun.userData.glow){const k=.65+.35*Math.sin(now*5);gun.userData.glow.forEach(m=>{if(m.emissiveIntensity!=null)m.emissiveIntensity=k})};flt-=dt;
@@ -2622,7 +2628,9 @@ function loop(t){
 // ON  -> free KRISS Vector (500 in mag / 5000 reserve) + 200 shield. It is NOT in the shop; it only exists through this button.
 // OFF -> everything is removed. State is NOT saved, so every new session starts with the cheat OFF.
 let cheat=false,cheat2=false,shield=0;
-const UNL=()=>cheat||cheat2; // both cheats = unlimited bullets on every weapon
+let cheat3=false,ug=0,ugT=0,ugRel=true,jpT=null; // cheat 3 (7 taps): noclip, ground glitch, ESP, wall-pierce, unlimited ammo, no recoil
+const GHOST=()=>cheat2||(cheat3&&ug>0); // enemies cannot see me
+const UNL=()=>cheat||cheat2||cheat3; // both cheats = unlimited bullets on every weapon
 const KSHIELD=200;
 WD.kriss={id:'kriss',n:'KRISS Vector',ads:1,d:50.1,r:.05,s:.03,mag:500,res:5000,rt:2.2,kk:.006,k:1,hm:3};
 GP.kriss={p:[[.07,.12,.38,0,0,-.2,0x1c1c1e],[.04,.02,.34,0,.07,-.2,0x111111],[.05,.06,.22,0,-.01,-.5,0x2a2a2d],[.03,.03,.1,0,0,-.65,0x111111],
@@ -2641,12 +2649,12 @@ function setCheat(on){
  else if(!on&&cheat){cheat=false;shield=0;delete am.kriss;delete am.cpist;cur=wm=='kn'?2:gunBack();rl=0;scoped=false;setGun();toast('⭐ OFF')}
  refCheat()}
 function refCheat(){$('chon').className=cheat?'on':'';$('choff').className=cheat?'':'on';$('chi').textContent=cheat?'ON':'OFF'}
-// secret: tap the ⚙ SETTINGS title -> 3 quick taps = cheat 1 panel, 5 quick taps = cheat 2 panel (no visible button anywhere)
+// secret: tap the ⚙ SETTINGS title -> 3 quick taps = cheat 1 panel, 5 quick taps = cheat 2 panel, 7 quick taps = cheat 3 panel (no visible button anywhere)
 let stTaps=0,stT=0,stTm=0;
-function openCheatPanel(id){$('s10').classList.add('h');panel=true;refCheat();refCheat2();$(id).classList.remove('h')}
+function openCheatPanel(id){$('s10').classList.add('h');panel=true;refCheat();refCheat2();refCheat3();$(id).classList.remove('h')}
 $('s10').querySelector('h1').addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();stTaps=t-stT<700?stTaps+1:1;stT=t;clearTimeout(stTm);
- if(stTaps>=5){stTaps=0;openCheatPanel('s16')}
- else if(stTaps>=3)stTm=setTimeout(()=>{const n=stTaps;stTaps=0;if(n==3)openCheatPanel('s13')},650)});
+ if(stTaps>=7){stTaps=0;openCheatPanel('s30')}
+ else if(stTaps>=3)stTm=setTimeout(()=>{const n=stTaps;stTaps=0;if(n==3)openCheatPanel('s13');else if(n==5)openCheatPanel('s16')},650)});
 // ---------- cheat 2: bullets go through everything, enemies can't see you, you see enemies (ESP), unlimited bullets ----------
 function setCheat2(on){
  if(on&&!cheat2){cheat2=true;toast('🌟 ON')}
@@ -2656,6 +2664,25 @@ function refCheat2(){$('chon2').className=cheat2?'on':'';$('choff2').className=c
 function closeCheat2(){panel=false;$('s16').classList.add('h')}
 function openCheat(){if(!running||editing||panel)return;closeLog();panel=true;releaseTouch();refCheat();$('s13').classList.remove('h');document.exitPointerLock&&document.exitPointerLock()}
 function closeCheat(){panel=false;$('s13').classList.add('h')}
+
+// ---------- cheat 3: walk through walls, hold JUMP 3 s = glitch into the ground (enemies can't see you), see every enemy, bullets pierce walls, unlimited ammo, zero recoil ----------
+function ugOut(){ug=0;ugT=0;me.y=gh(me.x,me.z,0);me.vy=0;me.top=me.y;toast('⬆ You are visible again',1.6)}
+function cheat3Tick(dt){
+ if(!cheat3)return;
+ if(me.hp<=0||me.vh||me.ps||me.pl){ug=0;ugT=0;return}
+ if(!running||panel||buy||editing){ugT=0;return}
+ const held=!!K.Space||jpT!=null;
+ if(!held){ugRel=true;ugT=0;return}
+ if(ug>0)return;
+ ugT+=dt;
+ if(ugT>=3){ug=1;ugT=0;ugRel=false;me.sl=null;me.am=null;toast('⬇ GLITCHED · enemies cannot see you · tap JUMP to come up',3)}
+ else if(ugT>.4)toast('⬇ Glitching into the ground… '+Math.ceil(3-ugT)+'s',.3)}
+function setCheat3(on){
+ if(on&&!cheat3){cheat3=true;ug=0;ugT=0;toast('👑 ON')}
+ else if(!on&&cheat3){if(ug>0)ugOut();cheat3=false;ug=0;ugT=0;toast('👑 OFF')}
+ refCheat3()}
+function refCheat3(){$('chon3').className=cheat3?'on':'';$('choff3').className=cheat3?'':'on';$('chi3').textContent=cheat3?'ON':'OFF'}
+function closeCheat3(){panel=false;$('s30').classList.add('h')}
 
 // ---------- setting: auto-scope when firing (sniper / KRISS). ON = hold fire zooms in, OFF = only the 🔭 button scopes ----------
 let AUTOSC=true,autoSc=false;try{const q=localStorage.getItem('csf_autosc');if(q!==null)AUTOSC=q=='1'}catch(e){}

@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=50"></head><body>
-<div id="ld"><canvas id="ldfx"></canvas><div id="ldl">COUNTERSTRIKE<br>WITH FRIENDS</div><div id="ldh" class="h">👆 TAP TO START</div>
+<link rel="stylesheet" href="style.css?v=52"></head><body>
+<div id="ld"><div id="ldbg"></div><div id="ldsh"></div><canvas id="ldfx"></canvas><div id="ldl">COUNTER STRIKE<small>WITH <b>FRIENDS</b></small></div><div id="ldh" class="h">👆 TAP TO START</div>
  <div id="ldbt"><div id="ldx"></div><div id="ldr"><span id="ldt">Loading resources...</span><span id="ldp">0%</span></div><div id="ldbar"><div id="ldb"></div></div></div></div>
 <div id="hud" class="h">
  <div id="cx"></div><div id="hp" class="ex"></div><div id="bl" class="ex"></div><div id="fl"></div><div id="dd"></div>
@@ -208,8 +208,14 @@
  <div id="chi2" style="font-size:13px;opacity:.85"></div>
  <button onclick="closeCheat2()">✖ Close</button></div>
 
+<div id="s30" class="m h" style="background:#000c"><h1>👑 SECRET 3</h1>
+ <div class="r"><button id="chon3" onclick="setCheat3(1)">✅ ON</button><button id="choff3" onclick="setCheat3(0)">⛔ OFF</button></div>
+ <div id="chi3" style="font-size:13px;opacity:.85"></div>
+ <div style="font-size:12px;opacity:.7;max-width:300px;text-align:center">Walk through walls · hold JUMP 3s = glitch into the ground (enemies can't see you, you can still shoot) · tap JUMP to come up · see all enemies · bullets go through walls · unlimited ammo · no recoil · aim/fire at the ground (look down) = bullets curve to the nearest enemy</div>
+ <button onclick="closeCheat3()">✖ Close</button></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script src="script.js?v=50"></script>
+<script src="script.js?v=52"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
